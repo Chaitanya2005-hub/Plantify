@@ -100,29 +100,6 @@ export default async function DashboardPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
           <DashboardSummary />
-          <Card>
-            <CardHeader>
-              <CardTitle>Field Map</CardTitle>
-              <CardDescription>Visual overview of crop health. Areas in orange indicate potential stress.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {fieldMapImage && (
-                <div className="relative">
-                  <Image
-                    src={fieldMapImage.imageUrl}
-                    alt={fieldMapImage.description}
-                    width={1200}
-                    height={800}
-                    className="rounded-lg object-cover"
-                    data-ai-hint={fieldMapImage.imageHint}
-                  />
-                  <div className="absolute top-1/2 left-1/4 h-16 w-16 animate-pulse rounded-full bg-accent/40 ring-4 ring-accent/60 md:h-24 md:w-24">
-                    <span className="sr-only">Area of concern</span>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
         </div>
         <div className="space-y-6">
           <Card className="bg-accent/10 border-accent/30">
