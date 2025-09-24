@@ -62,7 +62,7 @@ export default async function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">28°C</div>
-            <p className="text-xs text-muted-foreground">in Central Valley</p>
+            <p className="text-xs text-muted-foreground">in {mockFieldData.location}</p>
           </CardContent>
         </Card>
         <Card>
