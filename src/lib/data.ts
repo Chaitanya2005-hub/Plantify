@@ -24,7 +24,7 @@ export const mockFieldData = {
     temperature: '28°C, with a high of 32°C expected.',
     leafDiseases: 'Early signs of Gray Leaf Spot detected in Sector 4.',
     plantHealth: 'Overall good, but some stress observed in western sectors.',
-    location: 'Central Valley, California',
+    location: 'Vizianagaram',
     cropType: 'Corn',
     fieldConditions: 'Soil moisture is at 60%, slightly below optimal. High humidity in the mornings.',
     leafAnalysisResults: 'Leaf analysis from drone imagery confirms early stage Gray Leaf Spot in 15% of the crop canopy, primarily in Sector 4.',
