@@ -1,14 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { AlertCircle, Bot, CheckCircle, FileUp, Loader2 } from "lucide-react";
-import placeholderImages from "@/lib/placeholder-images.json";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertCircle, Bot, CheckCircle, FileUp, Loader2, Camera, Video } from "lucide-react";
 import { provideCustomizedPesticideRecommendation } from "@/ai/flows/provide-customized-pesticide-recommendation";
 import { mockFieldData } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
@@ -22,25 +20,64 @@ type Recommendation = {
 export default function AnalysisPage() {
     const { toast } = useToast();
     const [analysisState, setAnalysisState] = useState<AnalysisState>('idle');
-    const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [recommendation, setRecommendation] = useState<Recommendation>(null);
     const [error, setError] = useState<string | null>(null);
+    const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
 
-    const diseasedLeafImage = placeholderImages.placeholderImages.find(p => p.id === 'leaf-diseased');
+    const videoRef = useRef<HTMLVideoElement>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
 
-    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (file) {
-            setSelectedFile(file);
-            setPreviewUrl(URL.createObjectURL(file));
-            setAnalysisState('idle');
-            setRecommendation(null);
-            setError(null);
+    useEffect(() => {
+        const getCameraPermission = async () => {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({video: true});
+            setHasCameraPermission(true);
+    
+            if (videoRef.current) {
+              videoRef.current.srcObject = stream;
+            }
+          } catch (error) {
+            console.error('Error accessing camera:', error);
+            setHasCameraPermission(false);
+            toast({
+              variant: 'destructive',
+              title: 'Camera Access Denied',
+              description: 'Please enable camera permissions in your browser settings to use this feature.',
+            });
+          }
+        };
+    
+        getCameraPermission();
+
+        return () => {
+            if (videoRef.current && videoRef.current.srcObject) {
+                const stream = videoRef.current.srcObject as MediaStream;
+                stream.getTracks().forEach(track => track.stop());
+            }
+        }
+      }, [toast]);
+
+    const handleCapture = () => {
+        if (videoRef.current && canvasRef.current) {
+            const video = videoRef.current;
+            const canvas = canvasRef.current;
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const context = canvas.getContext('2d');
+            if (context) {
+                context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+                const dataUrl = canvas.toDataURL('image/png');
+                setPreviewUrl(dataUrl);
+                setAnalysisState('idle');
+                setRecommendation(null);
+                setError(null);
+            }
         }
     };
 
     const handleAnalyze = async () => {
+        if (!previewUrl) return;
         setAnalysisState('analyzing');
         setError(null);
         setRecommendation(null);
@@ -48,7 +85,6 @@ export default function AnalysisPage() {
         const detectedDisease = "Northern Corn Leaf Blight";
 
         try {
-            // Simulate analysis
             await new Promise(resolve => setTimeout(resolve, 2000));
             const result = await provideCustomizedPesticideRecommendation({
                 diseaseDetected: detectedDisease,
@@ -76,27 +112,29 @@ export default function AnalysisPage() {
             <div className="grid gap-6 md:grid-cols-2">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Upload Leaf Image</CardTitle>
+                        <CardTitle>Live Camera Scan</CardTitle>
                         <CardDescription>Scan a crop leaf to check for diseases and get AI-powered treatment advice.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="grid w-full items-center gap-1.5">
-                            <Label htmlFor="picture">Leaf Image</Label>
-                            <Input id="picture" type="file" accept="image/*" onChange={handleFileChange} />
-                        </div>
                         <div className="relative w-full aspect-video rounded-lg overflow-hidden border bg-muted flex items-center justify-center">
-                        {previewUrl ? (
-                            <Image src={previewUrl} alt="Leaf preview" fill style={{ objectFit: 'cover' }} />
-                        ) : diseasedLeafImage && (
-                            <>
-                                <Image src={diseasedLeafImage.imageUrl} alt="Placeholder leaf" fill style={{ objectFit: 'cover' }} className="opacity-20" data-ai-hint={diseasedLeafImage.imageHint}/>
-                                <p className="absolute text-muted-foreground">Image preview will appear here</p>
-                            </>
-                        )}
+                            <video ref={videoRef} className="w-full aspect-video rounded-md" autoPlay muted playsInline />
+                            <canvas ref={canvasRef} className="hidden" />
+                            {hasCameraPermission === false && (
+                                <div className="absolute text-center text-muted-foreground p-4">
+                                    <Camera className="mx-auto h-12 w-12 mb-2" />
+                                    <p>Camera access denied.</p>
+                                    <p className="text-xs">Please enable camera permissions in your browser settings.</p>
+                                </div>
+                            )}
+                             {hasCameraPermission === null && (
+                                <div className="absolute text-center text-muted-foreground p-4">
+                                    <Loader2 className="mx-auto h-12 w-12 animate-spin mb-2" />
+                                    <p>Accessing camera...</p>
+                                </div>
+                            )}
                         </div>
-                        <Button onClick={handleAnalyze} disabled={!selectedFile || analysisState === 'analyzing'} className="w-full">
-                            {analysisState === 'analyzing' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            {analysisState === 'analyzing' ? 'Analyzing...' : 'Analyze Leaf'}
+                        <Button onClick={handleCapture} disabled={hasCameraPermission !== true} className="w-full">
+                            <Camera className="mr-2" /> Capture Image
                         </Button>
                     </CardContent>
                 </Card>
@@ -106,11 +144,20 @@ export default function AnalysisPage() {
                         <CardTitle>Analysis & Recommendation</CardTitle>
                     </CardHeader>
                     <CardContent className="flex-1 flex flex-col items-center justify-center text-center p-6 space-y-4">
-                        {analysisState === 'idle' && (
+                        {analysisState === 'idle' && !previewUrl && (
                             <>
-                                <FileUp className="h-12 w-12 text-muted-foreground" />
-                                <p className="text-muted-foreground">Upload an image and start analysis to see results.</p>
+                                <Video className="h-12 w-12 text-muted-foreground" />
+                                <p className="text-muted-foreground">Capture an image to start analysis.</p>
                             </>
+                        )}
+                        {previewUrl && analysisState === 'idle' && (
+                             <div className="w-full space-y-4">
+                                 <Image src={previewUrl} alt="Captured leaf" width={400} height={225} className="rounded-lg object-cover mx-auto" />
+                                 <Button onClick={handleAnalyze} disabled={analysisState === 'analyzing'} className="w-full">
+                                     {analysisState === 'analyzing' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                     {analysisState === 'analyzing' ? 'Analyzing...' : 'Analyze Leaf'}
+                                 </Button>
+                             </div>
                         )}
                         {analysisState === 'analyzing' && (
                             <>
@@ -153,3 +200,5 @@ export default function AnalysisPage() {
         </div>
     );
 }
+
+    
