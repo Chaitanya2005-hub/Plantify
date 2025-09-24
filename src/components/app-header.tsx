@@ -42,13 +42,7 @@ function ThemeToggler() {
 export default function AppHeader() {
   const userAvatar = placeholderImages.placeholderImages.find(p => p.id === 'user-avatar');
   const { user, signOut } = useAuth();
-  const router = useRouter();
-
-  const handleSignOut = () => {
-    signOut();
-    router.push('/login');
-  }
-
+  
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
       <SidebarTrigger className="md:hidden" />
@@ -109,7 +103,7 @@ export default function AppHeader() {
             </DropdownMenuItem>
             <DropdownMenuSeparator />
              {user ? (
-              <DropdownMenuItem onClick={handleSignOut}>
+              <DropdownMenuItem onClick={signOut}>
                 <LogOut className="mr-2" />
                 Logout
               </DropdownMenuItem>

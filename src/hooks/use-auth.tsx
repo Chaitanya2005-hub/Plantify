@@ -2,6 +2,7 @@
 
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Cookies from 'js-cookie';
 
 interface User {
   email: string;
@@ -19,17 +20,19 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const router = useRouter();
 
   useEffect(() => {
-    // Check for a logged-in user in localStorage
+    // Check for a logged-in user from cookie
     try {
-      const storedUser = localStorage.getItem('user');
+      const storedUser = Cookies.get('user');
       if (storedUser) {
         setUser(JSON.parse(storedUser));
       }
     } catch (error) {
-      console.error("Failed to parse user from localStorage", error);
-      localStorage.removeItem('user');
+      console.error("Failed to parse user from cookie", error);
+      Cookies.remove('user');
+      Cookies.remove('auth-token');
     } finally {
         setLoading(false);
     }
@@ -38,17 +41,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = (email: string) => {
     const newUser = { email };
     setUser(newUser);
-    localStorage.setItem('user', JSON.stringify(newUser));
+    // Persist user and token in cookies
+    Cookies.set('user', JSON.stringify(newUser), { expires: 1 });
+    Cookies.set('auth-token', 'mock-token-for-demo', { expires: 1 });
+    router.push('/dashboard');
   };
 
   const signOut = () => {
     setUser(null);
-    localStorage.removeItem('user');
+    // Remove user and token from cookies
+    Cookies.remove('user');
+    Cookies.remove('auth-token');
+    router.push('/login');
   };
 
   return (
     <AuthContext.Provider value={{ user, signIn, signOut, loading }}>
-      {children}
+      {!loading && children}
     </AuthContext.Provider>
   );
 };

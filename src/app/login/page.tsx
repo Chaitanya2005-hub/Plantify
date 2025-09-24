@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import Cookies from 'js-cookie';
 
 import { Button } from "@/components/ui/button";
 import {
@@ -35,7 +34,6 @@ const formSchema = z.object({
 });
 
 export default function LoginPage() {
-  const router = useRouter();
   const { signIn } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -55,11 +53,8 @@ export default function LoginPage() {
     // In a real app, you would validate credentials against a backend
     signIn(values.email);
 
-    // Set a mock auth token cookie
-    Cookies.set('auth-token', 'mock-token-for-demo', { expires: 1 });
-
+    // The router push is now handled inside the signIn function
     setIsLoading(false);
-    router.push("/dashboard");
   }
 
   return (
