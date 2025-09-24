@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useState, useContext, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import Cookies from 'js-cookie';
 
 interface User {
@@ -17,17 +17,24 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const AuthProviderContent: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     // Check for a logged-in user from cookie
     try {
       const storedUser = Cookies.get('user');
       if (storedUser) {
-        setUser(JSON.parse(storedUser));
+        const parsedUser = JSON.parse(storedUser);
+        if (parsedUser) {
+            setUser(parsedUser);
+            if (pathname === '/login') {
+                router.replace('/dashboard');
+            }
+        }
       }
     } catch (error) {
       console.error("Failed to parse user from cookie", error);
@@ -36,7 +43,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
         setLoading(false);
     }
-  }, []);
+  }, [router, pathname]);
 
   const signIn = (email: string) => {
     const newUser = { email };
@@ -61,6 +68,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     </AuthContext.Provider>
   );
 };
+
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+    return (
+        <AuthProviderContent>
+            {children}
+        </AuthProviderContent>
+    )
+}
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
