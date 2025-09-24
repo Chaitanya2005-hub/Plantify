@@ -26,10 +26,37 @@ export default function AppHeader() {
         {/* Can add breadcrumbs or page title here */}
       </div>
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon">
-          <Bell className="h-5 w-5" />
-          <span className="sr-only">Notifications</span>
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon">
+              <Bell className="h-5 w-5" />
+              <span className="sr-only">Notifications</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem>
+              <div className="flex flex-col">
+                <p className="font-semibold">New Pest Alert: Sector 4</p>
+                <p className="text-xs text-muted-foreground">Corn borers detected. Immediate action recommended.</p>
+              </div>
+            </DropdownMenuItem>
+            <DropdownMenuItem>
+              <div className="flex flex-col">
+                <p className="font-semibold">Weather Warning</p>
+                <p className="text-xs text-muted-foreground">Heavy rainfall expected in the next 24 hours.</p>
+              </div>
+            </DropdownMenuItem>
+             <DropdownMenuItem>
+              <div className="flex flex-col">
+                <p className="font-semibold">Drone Scan Complete</p>
+                <p className="text-xs text-muted-foreground">Analysis for Field B is ready for review.</p>
+              </div>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="relative h-10 w-10 rounded-full">
