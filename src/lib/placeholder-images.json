@@ -1,3 +1,28 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "field-map",
+      "description": "An aerial view of a green agricultural field.",
+      "imageUrl": "https://images.unsplash.com/photo-1633885896857-9d12902ec33a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxmaWVsZCUyMGFlcmlhbHxlbnwwfHx8fDE3NTg2OTAwMjZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "field aerial"
+    },
+    {
+      "id": "leaf-diseased",
+      "description": "A close-up of a plant leaf with signs of disease, like spots or discoloration.",
+      "imageUrl": "https://images.unsplash.com/photo-1516705221103-22e53c6f95bb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxwbGFudCUyMGRpc2Vhc2V8ZW58MHx8fHwxNzU4NjAyNDU5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "plant disease"
+    },
+    {
+      "id": "leaf-healthy",
+      "description": "A close-up of a vibrant, healthy green plant leaf.",
+      "imageUrl": "https://images.unsplash.com/photo-1551551313-fe7031e26248?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxwbGFudCUyMGxlYWZ8ZW58MHx8fHwxNzU4NjAwOTQzfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "plant leaf"
+    },
+    {
+      "id": "user-avatar",
+      "description": "A placeholder avatar for a user profile.",
+      "imageUrl": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8cGVyc29uJTIwcG9ydHJhaXR8ZW58MHx8fHwxNzU4NTg1MTA5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person portrait"
+    }
+  ]
 }
