@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Layers, Loader2 } from "lucide-react";
+import { Layers, Loader2, LocateFixed } from "lucide-react";
 import { aiSoilAnalysis } from "@/ai/flows/ai-soil-analysis";
 import { mockFieldData } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
@@ -18,11 +18,18 @@ const formSchema = z.object({
   location: z.string().min(2, { message: "Location is required." }),
 });
 
+type Geolocation = {
+    latitude: number;
+    longitude: number;
+} | null;
+
 export default function SoilAnalysisPage() {
     const { toast } = useToast();
     const [analysis, setAnalysis] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
-
+    const [geolocation, setGeolocation] = useState<Geolocation>(null);
+    const [isLocating, setIsLocating] = useState(false);
+    
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
         defaultValues: {
@@ -49,6 +56,46 @@ export default function SoilAnalysisPage() {
         }
     }
 
+    const handleUseCurrentLocation = () => {
+        setIsLocating(true);
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const { latitude, longitude } = position.coords;
+                    setGeolocation({ latitude, longitude });
+
+                    // Reverse geocode to get a location name
+                    try {
+                        const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+                        const data = await response.json();
+                        const locationName = data.display_name || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+                        form.setValue("location", data.address.city || data.address.town || data.address.village || locationName);
+                    } catch (error) {
+                        console.error("Reverse geocoding failed:", error);
+                        form.setValue("location", `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+                    }
+                    setIsLocating(false);
+                },
+                (error) => {
+                    console.error("Geolocation error:", error);
+                    toast({
+                        variant: "destructive",
+                        title: "Location Error",
+                        description: "Could not retrieve your location. Please enter it manually.",
+                    });
+                    setIsLocating(false);
+                }
+            );
+        } else {
+            toast({
+                variant: "destructive",
+                title: "Location Error",
+                description: "Geolocation is not supported by your browser.",
+            });
+            setIsLocating(false);
+        }
+    };
+
     return (
         <div className="space-y-6">
             <h1 className="text-3xl font-bold tracking-tight">Soil Analysis</h1>
@@ -67,6 +114,10 @@ export default function SoilAnalysisPage() {
                                 <FormField control={form.control} name="location" render={({ field }) => (
                                     <FormItem><FormLabel>Location</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
+                                <Button type="button" variant="outline" className="w-full" onClick={handleUseCurrentLocation} disabled={isLocating}>
+                                    {isLocating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LocateFixed />}
+                                    {isLocating ? 'Fetching Location...' : 'Use Current Location'}
+                                </Button>
                                 <Button type="submit" className="w-full" disabled={isLoading}>
                                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                     Analyze Soil
@@ -77,22 +128,33 @@ export default function SoilAnalysisPage() {
                 </Card>
                 <Card className="flex flex-col">
                     <CardHeader>
-                        <CardTitle>AI Analysis Summary</CardTitle>
+                        <CardTitle>AI Analysis & Map</CardTitle>
                     </CardHeader>
-                    <CardContent className="flex-1 flex items-center justify-center text-center p-6">
+                    <CardContent className="flex-1 flex flex-col items-center justify-center text-center p-6 space-y-4">
+                        {geolocation && (
+                            <div className="w-full h-64 rounded-lg overflow-hidden border">
+                                <iframe
+                                    width="100%"
+                                    height="100%"
+                                    loading="lazy"
+                                    allowFullScreen
+                                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${geolocation.longitude-0.1}%2C${geolocation.latitude-0.1}%2C${geolocation.longitude+0.1}%2C${geolocation.latitude+0.1}&layer=mapnik&marker=${geolocation.latitude}%2C${geolocation.longitude}`}
+                                ></iframe>
+                            </div>
+                        )}
                         {isLoading ? (
                             <div className="space-y-2">
                                 <Loader2 className="h-12 w-12 text-primary animate-spin mx-auto" />
                                 <p className="text-muted-foreground">AI is analyzing soil data...</p>
                             </div>
                         ) : analysis ? (
-                            <div className="text-left w-full h-full overflow-y-auto bg-primary/5 p-4 rounded-lg border border-primary/20">
+                            <div className="text-left w-full flex-1 overflow-y-auto bg-primary/5 p-4 rounded-lg border border-primary/20">
                                 <p className="whitespace-pre-wrap text-sm">{analysis}</p>
                             </div>
                         ) : (
-                            <div className="space-y-2">
+                            <div className="space-y-2 flex-1 flex flex-col items-center justify-center">
                                 <Layers className="h-12 w-12 text-muted-foreground mx-auto" />
-                                <p className="text-muted-foreground">Your soil analysis will appear here.</p>
+                                <p className="text-muted-foreground">{geolocation ? 'Analysis will appear here.' : 'Your soil analysis and map will appear here.'}</p>
                             </div>
                         )}
                     </CardContent>
