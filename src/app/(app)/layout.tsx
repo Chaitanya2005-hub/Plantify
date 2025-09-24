@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, ScanLine, FileText, History, Bot, Layers, LogOut } from "lucide-react";
+import { Home, ScanLine, FileText, History, Bot, Layers } from "lucide-react";
 
 import {
   SidebarProvider,
@@ -15,7 +15,6 @@ import {
   SidebarFooter,
   SidebarInset,
 } from "@/components/ui/sidebar";
-import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/icons";
 import AppHeader from "@/components/app-header";
 
