@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { Bell } from "lucide-react";
+import { Bell, Mail, Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +16,25 @@ import {
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import placeholderImages from "@/lib/placeholder-images.json";
+
+function ThemeToggler() {
+  const { theme, setTheme } = useTheme();
+
+  return (
+    <div className="flex items-center justify-between w-full">
+        <span>{theme === 'dark' ? 'Dark' : 'Light'} Mode</span>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+      >
+        <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+        <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+        <span className="sr-only">Toggle theme</span>
+      </Button>
+    </div>
+  );
+}
 
 export default function AppHeader() {
   const userAvatar = placeholderImages.placeholderImages.find(p => p.id === 'user-avatar');
@@ -69,8 +89,14 @@ export default function AppHeader() {
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>Settings</DropdownMenuItem>
-            <DropdownMenuItem>Support</DropdownMenuItem>
+            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+              <ThemeToggler />
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+                <a href="mailto:karrisrichaitanya@gmail.com" className="flex items-center">
+                    <Mail className="mr-2" /> Contact Admin
+                </a>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem>Logout</DropdownMenuItem>
           </DropdownMenuContent>
