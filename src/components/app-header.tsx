@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { Bell, Mail, Moon, Sun } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Bell, Mail, Moon, Sun, LogIn, LogOut } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { Button } from "@/components/ui/button";
@@ -16,6 +18,7 @@ import {
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import placeholderImages from "@/lib/placeholder-images.json";
+import { useAuth } from "@/hooks/use-auth";
 
 function ThemeToggler() {
   const { theme, setTheme } = useTheme();
@@ -38,6 +41,13 @@ function ThemeToggler() {
 
 export default function AppHeader() {
   const userAvatar = placeholderImages.placeholderImages.find(p => p.id === 'user-avatar');
+  const { user, signOut } = useAuth();
+  const router = useRouter();
+
+  const handleSignOut = () => {
+    signOut();
+    router.push('/login');
+  }
 
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
@@ -81,8 +91,8 @@ export default function AppHeader() {
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="relative h-10 w-10 rounded-full">
               <Avatar className="h-10 w-10">
-                {userAvatar && <AvatarImage src={userAvatar.imageUrl} alt="User Avatar" data-ai-hint={userAvatar.imageHint} />}
-                <AvatarFallback>U</AvatarFallback>
+                {user && userAvatar && <AvatarImage src={userAvatar.imageUrl} alt="User Avatar" data-ai-hint={userAvatar.imageHint} />}
+                <AvatarFallback>{user ? user.email.charAt(0).toUpperCase() : 'G'}</AvatarFallback>
               </Avatar>
             </Button>
           </DropdownMenuTrigger>
@@ -98,7 +108,19 @@ export default function AppHeader() {
                 </a>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>Logout</DropdownMenuItem>
+             {user ? (
+              <DropdownMenuItem onClick={handleSignOut}>
+                <LogOut className="mr-2" />
+                Logout
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem asChild>
+                <Link href="/login">
+                  <LogIn className="mr-2" />
+                  Sign In
+                </Link>
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
