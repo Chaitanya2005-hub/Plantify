@@ -14,9 +14,7 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const AiSoilAnalysisInputSchema = z.object({
-  pH: z.string().describe('The pH level of the soil.'),
-  nutrients: z.string().describe('The levels of essential nutrients in the soil (e.g., nitrogen, phosphorus, potassium).'),
-  moisture: z.string().describe('The moisture content of the soil.'),
+  location: z.string().describe('The geographical location of the field.'),
   cropType: z.string().describe('The type of crop being grown in the soil.'),
 });
 export type AiSoilAnalysisInput = z.infer<typeof AiSoilAnalysisInputSchema>;
@@ -34,7 +32,12 @@ const prompt = ai.definePrompt({
   name: 'aiSoilAnalysisPrompt',
   input: {schema: AiSoilAnalysisInputSchema},
   output: {schema: AiSoilAnalysisOutputSchema},
-  prompt: `You are an expert in soil science and agriculture. Provide a summary of the soil analysis results, explaining the key soil properties and their impact on crop health. Consider the specific crop type when providing your analysis.\n\nSoil pH: {{{pH}}}\nNutrient Levels: {{{nutrients}}}\nMoisture Content: {{{moisture}}}\nCrop Type: {{{cropType}}}\n\nSummary:`,
+  prompt: `You are an expert in soil science and agriculture. Based on the provided geographical location, infer the likely soil properties (pH, nutrient levels, moisture). Then, provide a summary of how these inferred properties might impact the specified crop type.
+
+Location: {{{location}}}
+Crop Type: {{{cropType}}}
+
+Summary:`,
 });
 
 const aiSoilAnalysisFlow = ai.defineFlow(

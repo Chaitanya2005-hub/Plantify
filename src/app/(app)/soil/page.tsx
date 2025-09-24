@@ -6,9 +6,8 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Layers, Loader2 } from "lucide-react";
 import { aiSoilAnalysis } from "@/ai/flows/ai-soil-analysis";
 import { mockFieldData } from "@/lib/data";
@@ -16,9 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 
 const formSchema = z.object({
   cropType: z.string().min(2, { message: "Crop type is required." }),
-  pH: z.string().min(1, { message: "pH value is required." }),
-  nutrients: z.string().min(10, { message: "Please describe nutrient levels." }),
-  moisture: z.string().min(1, { message: "Moisture level is required." }),
+  location: z.string().min(2, { message: "Location is required." }),
 });
 
 export default function SoilAnalysisPage() {
@@ -30,9 +27,7 @@ export default function SoilAnalysisPage() {
         resolver: zodResolver(formSchema),
         defaultValues: {
             cropType: mockFieldData.cropType,
-            pH: mockFieldData.soilPH,
-            nutrients: mockFieldData.soilNutrients,
-            moisture: mockFieldData.soilMoisture,
+            location: mockFieldData.location,
         },
     });
 
@@ -61,7 +56,7 @@ export default function SoilAnalysisPage() {
                 <Card>
                     <CardHeader>
                         <CardTitle>Generate Soil Analysis</CardTitle>
-                        <CardDescription>Fill in the details to get an AI-powered soil health summary.</CardDescription>
+                        <CardDescription>Enter a location and crop to get an AI-powered soil health summary.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Form {...form}>
@@ -69,14 +64,8 @@ export default function SoilAnalysisPage() {
                                 <FormField control={form.control} name="cropType" render={({ field }) => (
                                     <FormItem><FormLabel>Crop Type</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
-                                <FormField control={form.control} name="pH" render={({ field }) => (
-                                    <FormItem><FormLabel>Soil pH</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={form.control} name="moisture" render={({ field }) => (
-                                    <FormItem><FormLabel>Soil Moisture</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={form.control} name="nutrients" render={({ field }) => (
-                                    <FormItem><FormLabel>Nutrient Levels</FormLabel><FormControl><Textarea {...field} rows={3} /></FormControl><FormDescription>e.g., Nitrogen, Phosphorus, Potassium.</FormDescription><FormMessage /></FormItem>
+                                <FormField control={form.control} name="location" render={({ field }) => (
+                                    <FormItem><FormLabel>Location</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
                                 <Button type="submit" className="w-full" disabled={isLoading}>
                                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
