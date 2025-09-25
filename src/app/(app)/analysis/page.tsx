@@ -149,7 +149,7 @@ export default function AnalysisPage() {
     };
 
     const determineStatus = (disease: string): Checkup['status'] => {
-        if (disease === 'None') return 'Healthy';
+        if (disease === 'None' || disease.toLowerCase().includes('healthy')) return 'Healthy';
         if (disease.toLowerCase().includes('early') || disease.toLowerCase().includes('mild')) return 'At Risk';
         return 'Diseased';
     }
@@ -159,8 +159,6 @@ export default function AnalysisPage() {
         
         setAnalysisState('analyzing');
         setError(null);
-        setRecommendation(null);
-        setHyperspectralAnalysis(null);
         
         if (analysisType === 'camera' || analysisType === 'normalImage') {
             try {
@@ -192,12 +190,11 @@ export default function AnalysisPage() {
                 });
                 setHyperspectralAnalysis(result);
                 setAnalysisState('complete');
-                // For hyperspectral, we might not have a single disease name, so we log it differently
                 addHistoryItem({
                     name: `Hyperspectral: ${file.name}`,
-                    cropType: 'Unknown', // Or we could try to infer this
+                    cropType: 'Unknown',
                     disease: "See Report",
-                    status: 'At Risk' // Default for detailed reports
+                    status: 'At Risk'
                 });
             } catch (e) {
                 console.error(e);
@@ -336,46 +333,63 @@ export default function AnalysisPage() {
                         </Alert>
                     )}
                     {analysisState === 'complete' && (
-                        <div className="w-full text-left space-y-6">
-                            {recommendation && (
-                                <div className="space-y-4">
-                                    <div>
-                                        <h3 className="font-semibold">Crop Type</h3>
-                                        <p>{recommendation.cropType}</p>
+                        <div className="grid md:grid-cols-2 gap-8 w-full">
+                            <div className="space-y-4">
+                                {previewUrl && (
+                                    <div className="space-y-2">
+                                        <h3 className="font-semibold text-left">Analyzed Image</h3>
+                                        <Image src={previewUrl} alt="Analyzed image" width={400} height={225} className="rounded-lg object-cover w-full" />
                                     </div>
-                                    <Separator />
-                                    <div>
-                                        <h3 className="font-semibold flex items-center gap-2 mb-2"><CheckCircle className="text-destructive"/> Disease Detected</h3>
-                                        <p className="font-bold text-lg">{recommendation.diseaseDetected}</p>
-                                    </div>
-                                    <Separator />
-                                    <div>
-                                        <h3 className="font-semibold flex items-center gap-2 mb-2"><Bot className="text-primary"/> AI Recommended Cure</h3>
-                                        <div className="space-y-4 text-sm p-4 bg-primary/5 rounded-lg border border-primary/20">
-                                            <div>
-                                                <h4 className="font-medium">Recommended Treatment:</h4>
-                                                <p>{recommendation.pesticideRecommendation}</p>
-                                            </div>
-                                            <div>
-                                                <h4 className="font-medium">Reasoning:</h4>
-                                                <p>{recommendation.reasoning}</p>
+                                )}
+                                 {file && !previewUrl && (
+                                     <div className="p-4 rounded-lg bg-muted border text-left">
+                                         <p className="font-semibold text-sm">Analyzed File:</p>
+                                         <p className="text-xs text-muted-foreground truncate">{file.name}</p>
+                                     </div>
+                                 )}
+                            </div>
+                            <div className="w-full text-left space-y-6">
+                                {recommendation && (
+                                    <div className="space-y-4">
+                                        <div>
+                                            <h3 className="font-semibold">Crop Type</h3>
+                                            <p>{recommendation.cropType}</p>
+                                        </div>
+                                        <Separator />
+                                        <div>
+                                            <h3 className="font-semibold flex items-center gap-2 mb-2"><CheckCircle className="text-destructive"/> Disease Detected</h3>
+                                            <p className="font-bold text-lg">{recommendation.diseaseDetected}</p>
+                                        </div>
+                                        <Separator />
+                                        <div>
+                                            <h3 className="font-semibold flex items-center gap-2 mb-2"><Bot className="text-primary"/> AI Recommended Cure</h3>
+                                            <div className="space-y-4 text-sm p-4 bg-primary/5 rounded-lg border border-primary/20">
+                                                <div>
+                                                    <h4 className="font-medium">Recommended Treatment:</h4>
+                                                    <p>{recommendation.pesticideRecommendation}</p>
+                                                </div>
+                                                <div>
+                                                    <h4 className="font-medium">Reasoning:</h4>
+                                                    <p>{recommendation.reasoning}</p>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
-                                </div>
-                            )}
-                            {hyperspectralAnalysis && (
-                                 <div>
-                                    <h3 className="font-semibold flex items-center gap-2 mb-2"><Bot className="text-primary"/> Hyperspectral Analysis Report</h3>
-                                    <div className="space-y-4 text-sm p-4 bg-primary/5 rounded-lg border border-primary/20 whitespace-pre-wrap">
-                                        {hyperspectralAnalysis.report}
+                                )}
+                                {hyperspectralAnalysis && (
+                                     <div>
+                                        <h3 className="font-semibold flex items-center gap-2 mb-2"><Bot className="text-primary"/> Hyperspectral Analysis Report</h3>
+                                        <div className="space-y-4 text-sm p-4 bg-primary/5 rounded-lg border border-primary/20 whitespace-pre-wrap">
+                                            {hyperspectralAnalysis.report}
+                                        </div>
                                     </div>
-                                </div>
-                            )}
+                                )}
+                            </div>
                         </div>
                     )}
                 </CardContent>
             </Card>
         </div>
     );
-}
+
+    
