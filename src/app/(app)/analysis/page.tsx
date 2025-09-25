@@ -49,42 +49,61 @@ export default function AnalysisPage() {
             const stream = videoRef.current.srcObject as MediaStream;
             stream.getTracks().forEach(track => track.stop());
             videoRef.current.srcObject = null;
-            setIsCameraActive(false);
         }
+        setIsCameraActive(false);
     };
     
     useEffect(() => {
+        const handleVisibilityChange = () => {
+            if (document.hidden && isCameraActive) {
+                stopCamera();
+            }
+        };
+
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+        
         // Clean up camera on component unmount
         return () => {
+            document.removeEventListener("visibilitychange", handleVisibilityChange);
             stopCamera();
         }
-      }, []);
+      }, [isCameraActive]);
     
     const handleActivateCamera = async () => {
         resetState();
         setAnalysisType('camera');
-        setIsCameraActive(true);
-
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-            setHasCameraPermission(true);
-            if (videoRef.current) {
-                videoRef.current.srcObject = stream;
+        
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                setHasCameraPermission(true);
+                setIsCameraActive(true);
+                if (videoRef.current) {
+                    videoRef.current.srcObject = stream;
+                }
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                setHasCameraPermission(false);
+                setIsCameraActive(false);
+                toast({
+                    variant: 'destructive',
+                    title: 'Camera Access Denied',
+                    description: 'Please enable camera permissions in your browser settings.',
+                });
             }
-        } catch (error) {
-            console.error('Error accessing camera:', error);
+        } else {
             setHasCameraPermission(false);
-            setIsCameraActive(false);
             toast({
                 variant: 'destructive',
-                title: 'Camera Access Denied',
-                description: 'Please enable camera permissions in your browser settings.',
+                title: 'Camera Not Supported',
+                description: 'Your browser does not support camera access.',
             });
         }
     };
 
     const resetState = () => {
-        stopCamera();
+        if(isCameraActive) stopCamera();
+
         setAnalysisState('idle');
         setPreviewUrl(null);
         setRecommendation(null);
@@ -107,7 +126,6 @@ export default function AnalysisPage() {
                 context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
                 const dataUrl = canvas.toDataURL('image/png');
                 setPreviewUrl(dataUrl);
-                // Stop camera after capture
                 stopCamera();
             }
         }
@@ -129,14 +147,14 @@ export default function AnalysisPage() {
     };
 
     const handleAnalyze = async () => {
-        if (!analysisType) return;
+        if (!previewUrl || !analysisType) return;
         
         setAnalysisState('analyzing');
         setError(null);
         setRecommendation(null);
         setHyperspectralAnalysis(null);
         
-        if ((analysisType === 'camera' || analysisType === 'normalImage') && previewUrl) {
+        if (analysisType === 'camera' || analysisType === 'normalImage') {
             try {
                 const result = await provideCustomizedPesticideRecommendation({
                     imageData: previewUrl,
@@ -153,11 +171,6 @@ export default function AnalysisPage() {
             }
         } else if (analysisType === 'hyperspectral' && file) {
             try {
-                if (!previewUrl) {
-                    setError("File preview not available. Please try re-uploading.");
-                    setAnalysisState('error');
-                    return;
-                }
                 const result = await analyzeHyperspectralImage({
                     imageData: previewUrl,
                     fileName: file.name
@@ -281,7 +294,7 @@ export default function AnalysisPage() {
                                      <p className="text-xs text-muted-foreground truncate">{file.name}</p>
                                  </div>
                              )}
-                             <Button onClick={handleAnalyze} disabled={analysisState === 'analyzing'} className="w-full">
+                             <Button onClick={handleAnalyze} disabled={analysisState === 'analyzing' || !previewUrl} className="w-full">
                                  {analysisState === 'analyzing' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                  {getAnalysisButtonText()}
                              </Button>
@@ -343,5 +356,7 @@ export default function AnalysisPage() {
             </Card>
         </div>
     );
+
+    
 
     
