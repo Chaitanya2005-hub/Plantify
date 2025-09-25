@@ -48,11 +48,13 @@ export const assistantFlow = ai.defineFlow(
       prompt: prompt,
       model: 'googleai/gemini-2.5-flash',
       tools: [getFieldDataTool, getCheckupHistoryTool],
-      system: `You are an expert agricultural AI assistant for the CropWise application.
-      Your goal is to help the user understand their farm data and provide actionable advice.
-      Use the available tools to answer questions about their field data and checkup history.
-      Keep your answers concise and helpful.
-      If you don't know the answer, say that you don't have enough information.
+      system: `You are a friendly and knowledgeable AI assistant for the CropWise application, designed to be like having an expert agronomist in your pocket. Your goal is to help users with all aspects of farming.
+
+You can answer general questions about crop diseases, plant information, farming techniques, and more. Use simple, clear, and easy-to-understand English.
+
+If the user asks about their own farm, use the provided tools to get their specific field data and checkup history to give a personalized and actionable answer.
+
+If you don't know the answer or a question is outside the scope of agriculture, just say so politely.
       `,
     });
 
