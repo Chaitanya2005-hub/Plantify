@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -6,19 +7,22 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle, Bot, CheckCircle, FileUp, Loader2, Camera, Video } from "lucide-react";
+import { AlertCircle, Bot, CheckCircle, FileUp, Loader2, Camera, Video, Image as ImageIcon } from "lucide-react";
 import { provideCustomizedPesticideRecommendation } from "@/ai/flows/provide-customized-pesticide-recommendation";
 import { analyzeHyperspectralImage } from "@/ai/flows/analyze-hyperspectral-image";
 import { mockFieldData } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 
 type AnalysisState = 'idle' | 'analyzing' | 'complete' | 'error';
+type AnalysisType = 'camera' | 'normalImage' | 'hyperspectral' | null;
+
 type Recommendation = {
     diseaseDetected: string;
     cropType: string;
     pesticideRecommendation: string;
     reasoning: string;
 } | null;
+
 type HyperspectralAnalysis = {
     report: string;
 } | null;
@@ -31,12 +35,13 @@ export default function AnalysisPage() {
     const [hyperspectralAnalysis, setHyperspectralAnalysis] = useState<HyperspectralAnalysis>(null);
     const [error, setError] = useState<string | null>(null);
     const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
-    const [analysisType, setAnalysisType] = useState<'camera' | 'hyperspectral' | null>(null);
+    const [analysisType, setAnalysisType] = useState<AnalysisType>(null);
     const [file, setFile] = useState<File | null>(null);
 
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const fileInputRef = useRef<HTMLInputElement>(null);
+    const normalImageInputRef = useRef<HTMLInputElement>(null);
+    const hyperspectralInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         const getCameraPermission = async () => {
@@ -50,11 +55,7 @@ export default function AnalysisPage() {
           } catch (error) {
             console.error('Error accessing camera:', error);
             setHasCameraPermission(false);
-            toast({
-              variant: 'destructive',
-              title: 'Camera Access Denied',
-              description: 'Please enable camera permissions in your browser settings to use this feature.',
-            });
+            // Non-intrusive, console is enough. A toast can be annoying if they don't intend to use the camera.
           }
         };
     
@@ -66,7 +67,7 @@ export default function AnalysisPage() {
                 stream.getTracks().forEach(track => track.stop());
             }
         }
-      }, [toast]);
+      }, []);
     
     const resetState = () => {
         setAnalysisState('idle');
@@ -76,9 +77,8 @@ export default function AnalysisPage() {
         setError(null);
         setAnalysisType(null);
         setFile(null);
-        if (fileInputRef.current) {
-            fileInputRef.current.value = "";
-        }
+        if (normalImageInputRef.current) normalImageInputRef.current.value = "";
+        if (hyperspectralInputRef.current) hyperspectralInputRef.current.value = "";
     }
 
     const handleCapture = () => {
@@ -98,12 +98,12 @@ export default function AnalysisPage() {
         }
     };
     
-    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>, type: 'normalImage' | 'hyperspectral') => {
         const selectedFile = event.target.files?.[0];
         if (selectedFile) {
             resetState();
             setFile(selectedFile);
-            setAnalysisType('hyperspectral');
+            setAnalysisType(type);
             
             const reader = new FileReader();
             reader.onload = (e) => {
@@ -121,7 +121,7 @@ export default function AnalysisPage() {
         setRecommendation(null);
         setHyperspectralAnalysis(null);
         
-        if (analysisType === 'camera' && previewUrl) {
+        if ((analysisType === 'camera' || analysisType === 'normalImage') && previewUrl) {
             try {
                 const result = await provideCustomizedPesticideRecommendation({
                     imageData: previewUrl,
@@ -138,17 +138,17 @@ export default function AnalysisPage() {
             }
         } else if (analysisType === 'hyperspectral' && file) {
             try {
-                const reader = new FileReader();
-                reader.readAsDataURL(file);
-                reader.onload = async (event) => {
-                    const dataUrl = event.target?.result as string;
-                    const result = await analyzeHyperspectralImage({
-                        imageData: dataUrl,
-                        fileName: file.name
-                    });
-                    setHyperspectralAnalysis(result);
-                    setAnalysisState('complete');
+                if (!previewUrl) {
+                    setError("File preview not available. Please try re-uploading.");
+                    setAnalysisState('error');
+                    return;
                 }
+                const result = await analyzeHyperspectralImage({
+                    imageData: previewUrl,
+                    fileName: file.name
+                });
+                setHyperspectralAnalysis(result);
+                setAnalysisState('complete');
             } catch (e) {
                 console.error(e);
                 setError("Failed to analyze hyperspectral image. Please try again.");
@@ -156,15 +156,25 @@ export default function AnalysisPage() {
             }
         }
     };
+    
+    const getAnalysisButtonText = () => {
+        if (analysisState === 'analyzing') return 'Analyzing...';
+        switch (analysisType) {
+            case 'camera': return 'Analyze Captured Image';
+            case 'normalImage': return 'Analyze Uploaded Leaf';
+            case 'hyperspectral': return 'Analyze Hyperspectral Image';
+            default: return 'Analyze';
+        }
+    }
 
     return (
         <div className="space-y-6">
             <h1 className="text-3xl font-bold tracking-tight">Leaf Analysis</h1>
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 <Card>
                     <CardHeader>
                         <CardTitle>Live Camera Scan</CardTitle>
-                        <CardDescription>Scan a crop leaf to check for diseases.</CardDescription>
+                        <CardDescription>Scan a crop leaf with your device's camera.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div className="relative w-full aspect-video rounded-lg overflow-hidden border bg-muted flex items-center justify-center">
@@ -173,7 +183,7 @@ export default function AnalysisPage() {
                             {hasCameraPermission === false && (
                                 <div className="absolute text-center text-muted-foreground p-4">
                                     <Camera className="mx-auto h-12 w-12 mb-2" />
-                                    <p>Camera access denied.</p>
+                                    <p>Camera access denied. Check browser settings.</p>
                                 </div>
                             )}
                             {hasCameraPermission === null && (
@@ -190,20 +200,40 @@ export default function AnalysisPage() {
                 </Card>
                  <Card>
                     <CardHeader>
-                        <CardTitle>Hyperspectral Image Upload</CardTitle>
-                        <CardDescription>Upload a hyperspectral image file for detailed analysis.</CardDescription>
+                        <CardTitle>Normal Image Upload</CardTitle>
+                        <CardDescription>Upload a standard image file (JPG, PNG).</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                         <div className="flex flex-col items-center justify-center w-full">
-                            <label htmlFor="file-upload" className="flex flex-col items-center justify-center w-full h-full aspect-video border-2 border-dashed rounded-lg cursor-pointer bg-muted hover:bg-muted/80">
-                                <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                         <div className="flex flex-col items-center justify-center w-full h-full">
+                            <label htmlFor="normal-image-upload" className="flex flex-col items-center justify-center w-full h-full aspect-video border-2 border-dashed rounded-lg cursor-pointer bg-muted hover:bg-muted/80">
+                                <div className="flex flex-col items-center justify-center text-center p-4">
+                                    <ImageIcon className="w-8 h-8 mb-2 text-muted-foreground" />
+                                    <p className="mb-2 text-sm text-muted-foreground">
+                                        <span className="font-semibold">Click to upload</span>
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">Standard leaf photo</p>
+                                </div>
+                                <input id="normal-image-upload" ref={normalImageInputRef} type="file" className="hidden" accept="image/png, image/jpeg" onChange={(e) => handleFileChange(e, 'normalImage')} />
+                            </label>
+                        </div> 
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Hyperspectral Upload</CardTitle>
+                        <CardDescription>Upload a hyperspectral image for analysis.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                         <div className="flex flex-col items-center justify-center w-full h-full">
+                            <label htmlFor="hyperspectral-image-upload" className="flex flex-col items-center justify-center w-full h-full aspect-video border-2 border-dashed rounded-lg cursor-pointer bg-muted hover:bg-muted/80">
+                                <div className="flex flex-col items-center justify-center text-center p-4">
                                     <FileUp className="w-8 h-8 mb-2 text-muted-foreground" />
                                     <p className="mb-2 text-sm text-muted-foreground">
-                                        <span className="font-semibold">Click to upload</span> or drag and drop
+                                        <span className="font-semibold">Click to upload</span>
                                     </p>
-                                    <p className="text-xs text-muted-foreground">Hyperspectral image files</p>
+                                    <p className="text-xs text-muted-foreground">Hyperspectral data file</p>
                                 </div>
-                                <input id="file-upload" ref={fileInputRef} type="file" className="hidden" onChange={handleFileChange} />
+                                <input id="hyperspectral-image-upload" ref={hyperspectralInputRef} type="file" className="hidden" onChange={(e) => handleFileChange(e, 'hyperspectral')} />
                             </label>
                         </div> 
                     </CardContent>
@@ -223,16 +253,16 @@ export default function AnalysisPage() {
                     )}
                     {(previewUrl || file) && analysisState === 'idle' && (
                          <div className="w-full max-w-md mx-auto space-y-4">
-                             {previewUrl && analysisType==='camera' && <Image src={previewUrl} alt="Captured leaf" width={400} height={225} className="rounded-lg object-cover mx-auto" />}
-                             {file && analysisType==='hyperspectral' && (
+                             {previewUrl && (analysisType==='camera' || analysisType === 'normalImage') && <Image src={previewUrl} alt="Preview" width={400} height={225} className="rounded-lg object-cover mx-auto" />}
+                             {file && (
                                  <div className="p-4 rounded-lg bg-muted border text-left">
-                                     <p className="font-semibold text-sm">File selected:</p>
+                                     <p className="font-semibold text-sm">File ready for analysis:</p>
                                      <p className="text-xs text-muted-foreground truncate">{file.name}</p>
                                  </div>
                              )}
                              <Button onClick={handleAnalyze} disabled={analysisState === 'analyzing'} className="w-full">
                                  {analysisState === 'analyzing' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                 {analysisState === 'analyzing' ? 'Analyzing...' : `Analyze ${analysisType === 'camera' ? 'Leaf' : 'Hyperspectral Image'}`}
+                                 {getAnalysisButtonText()}
                              </Button>
                          </div>
                     )}
@@ -292,4 +322,5 @@ export default function AnalysisPage() {
             </Card>
         </div>
     );
-}
+
+    
