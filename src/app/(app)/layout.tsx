@@ -1,8 +1,10 @@
+
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, ScanLine, FileText, History, Bot, Layers } from "lucide-react";
+import { Toaster } from "@/components/ui/toaster";
 
 import {
   SidebarProvider,
@@ -71,6 +73,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <SidebarInset>
         <AppHeader />
         <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <Toaster />
       </SidebarInset>
     </SidebarProvider>
   );
