@@ -21,3 +21,10 @@ export type WeatherData = {
   sunHours: number;
   location: string;
 };
+
+declare global {
+    interface Window {
+        SpeechRecognition: any;
+        webkitSpeechRecognition: any;
+    }
+}

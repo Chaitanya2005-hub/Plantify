@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, ScanLine, FileText, History, Bot, Layers } from "lucide-react";
+import { Home, ScanLine, FileText, History, Bot, Layers, Mic } from "lucide-react";
 
 import {
   SidebarProvider,
@@ -24,6 +24,7 @@ const navItems = [
   { href: "/soil", label: "Soil Analysis", icon: Layers },
   { href: "/reports", label: "Risk Reports", icon: FileText },
   { href: "/history", label: "Checkup History", icon: History },
+  { href: "/assistant", label: "AI Assistant", icon: Mic },
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
