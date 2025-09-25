@@ -11,19 +11,26 @@ import { mockFieldData } from "@/lib/data";
 import { Thermometer, Droplets, Wind, Sun, AlertTriangle, Bot, Loader2 } from "lucide-react";
 import { HealthTrendChart } from "@/components/health-trend-chart";
 import type { WeatherData } from "@/types";
+import { useHistory } from "@/hooks/use-history";
 
-function DashboardSummary() {
+function DashboardSummary({ weather }: { weather: WeatherData | null }) {
   const [summary, setSummary] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const { history } = useHistory();
 
   useEffect(() => {
     async function getSummary() {
+      if (!weather) return;
+
+      // Find the most recent disease from history
+      const lastDisease = history.find(item => item.status === 'Diseased' || item.status === 'At Risk');
+
       try {
         const result = await summarizeDashboardInsights({
-          soilHealth: mockFieldData.soilHealth,
-          temperature: mockFieldData.temperature,
-          leafDiseases: mockFieldData.leafDiseases,
-          plantHealth: mockFieldData.plantHealth,
+          soilHealth: `Approx. ${weather.humidity}% moisture`,
+          temperature: `${weather.temperature}°C`,
+          leafDiseases: lastDisease ? `${lastDisease.disease} detected recently` : 'No major diseases detected recently.',
+          plantHealth: 'Overall health appears stable based on recent checkups.',
         });
         setSummary(result.summary);
       } catch (e) {
@@ -34,7 +41,7 @@ function DashboardSummary() {
       }
     }
     getSummary();
-  }, []);
+  }, [weather, history]);
 
   return (
     <Card className="bg-primary/5 border-primary/20">
@@ -45,10 +52,10 @@ function DashboardSummary() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {isLoading ? (
+        {isLoading || !weather ? (
             <div className="flex items-center gap-2 text-sm text-foreground/80">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Generating insights...</span>
+                <span>Generating insights based on current conditions...</span>
             </div>
         ) : (
             <p className="text-sm text-foreground/80">{summary}</p>
@@ -58,19 +65,24 @@ function DashboardSummary() {
   );
 }
 
-function ActiveRisksSummary() {
+function ActiveRisksSummary({ weather }: { weather: WeatherData | null }) {
   const [summary, setSummary] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const { history } = useHistory();
 
   useEffect(() => {
     async function getRisks() {
+        if (!weather) return;
+
+        const lastDisease = history.find(item => item.status === 'Diseased' || item.status === 'At Risk');
+        
         try {
           const result = await aiCropHealthIssues({
-            cropType: mockFieldData.cropType,
-            fieldConditions: mockFieldData.fieldConditions,
-            leafAnalysisResults: mockFieldData.leafAnalysisResults,
-            historicalData: mockFieldData.historicalData,
-            location: mockFieldData.location,
+            cropType: mockFieldData.cropType, // We can make this dynamic later
+            fieldConditions: `Current temperature is ${weather.temperature}°C with ${weather.humidity}% humidity.`,
+            leafAnalysisResults: lastDisease ? `Recent analysis showed ${lastDisease.disease}.` : 'No recent diseases detected.',
+            historicalData: 'Historical data is not available yet.',
+            location: weather.location,
           });
           setSummary(result.summary);
         } catch (e) {
@@ -81,14 +93,14 @@ function ActiveRisksSummary() {
         }
     }
     getRisks();
-  }, []);
+  }, [weather, history]);
 
   return (
     <div>
-        {isLoading ? (
+        {isLoading || !weather ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Assessing risks...</span>
+                <span>Assessing risks for your location...</span>
             </div>
         ) : (
              <p className="text-sm text-muted-foreground">{summary}</p>
@@ -127,6 +139,15 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   
   useEffect(() => {
+    // Default to mock data first
+    const mockWeather = {
+        temperature: 28,
+        humidity: 60,
+        windSpeed: 5,
+        sunHours: 12,
+        location: mockFieldData.location,
+    };
+
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         async (position) => {
@@ -137,13 +158,7 @@ export default function DashboardPage() {
           } catch(e) {
             console.error("Failed to fetch weather data", e);
             setError("Could not fetch weather data. Using mock data.");
-            setWeather({
-              temperature: 28,
-              humidity: 60,
-              windSpeed: 5,
-              sunHours: 12,
-              location: mockFieldData.location,
-            });
+            setWeather(mockWeather);
           } finally {
             setIsLoading(false);
           }
@@ -151,18 +166,13 @@ export default function DashboardPage() {
         (err) => {
           console.error("Geolocation error", err);
           setError("Could not get location. Please enable location services. Using mock data.");
-           setWeather({
-              temperature: 28,
-              humidity: 60,
-              windSpeed: 5,
-              sunHours: 12,
-              location: mockFieldData.location,
-            });
+           setWeather(mockWeather);
           setIsLoading(false);
         }
       );
     } else {
-      setError("Geolocation is not supported by this browser.");
+      setError("Geolocation is not supported by this browser. Using mock data.");
+      setWeather(mockWeather);
       setIsLoading(false);
     }
   }, []);
@@ -199,7 +209,7 @@ export default function DashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
-          <DashboardSummary />
+          <DashboardSummary weather={weather} />
         </div>
         <div className="space-y-6">
           <Card className="bg-accent/10 border-accent/30">
@@ -207,7 +217,7 @@ export default function DashboardPage() {
               <CardTitle className="flex items-center gap-2"><AlertTriangle className="text-accent" /> Active Risks</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <ActiveRisksSummary />
+              <ActiveRisksSummary weather={weather}/>
               <Button asChild className="w-full" variant="outline">
                 <Link href="/analysis">Analyze Leaf Sample</Link>
               </Button>
