@@ -1,4 +1,4 @@
-import type { TrendData } from '@/types';
+import type { TrendData, Checkup } from '@/types';
 
 export const healthTrends: TrendData[] = [
   { month: 'Jan', soilMoisture: 45, temperature: 15, plantHealth: 80 },
@@ -24,3 +24,30 @@ export const mockFieldData = {
     soilNutrients: 'Nitrogen: High, Phosphorus: Medium, Potassium: High',
     soilMoisture: '60%',
 };
+
+export const history: Checkup[] = [
+    {
+      id: '1',
+      name: 'Initial Field Scan',
+      date: '2023-07-15',
+      cropType: 'Corn',
+      disease: 'Northern Corn Leaf Blight',
+      status: 'At Risk',
+    },
+    {
+      id: '2',
+      name: 'Follow-up Analysis',
+      date: '2023-07-22',
+      cropType: 'Corn',
+      disease: 'None',
+      status: 'Healthy',
+    },
+    {
+      id: '3',
+      name: 'Sector 4 Check',
+      date: '2023-08-01',
+      cropType: 'Corn',
+      disease: 'Gray Leaf Spot',
+      status: 'Diseased',
+    },
+];

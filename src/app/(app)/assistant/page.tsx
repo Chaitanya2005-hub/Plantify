@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Mic, Bot, Loader2, User, Volume2, CornerDownLeft } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { textToSpeech } from '@/ai/flows/text-to-speech-flow';
-import { ai } from '@/ai/genkit';
+import { assistant } from '@/ai/flows/assistant-flow';
 import { useToast } from '@/hooks/use-toast';
 
 type Message = {
@@ -24,6 +24,7 @@ export default function AssistantPage() {
   const [speechRecognition, setSpeechRecognition] = useState<any>(null);
 
   const audioRef = useRef<HTMLAudioElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -48,6 +49,10 @@ export default function AssistantPage() {
       setSpeechRecognition(recognition);
     }
   }, [toast]);
+  
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isThinking]);
 
 
   const handleMicClick = () => {
@@ -63,6 +68,7 @@ export default function AssistantPage() {
     if (isListening) {
       speechRecognition.stop();
     } else {
+      setInput('');
       speechRecognition.start();
     }
   };
@@ -95,7 +101,7 @@ export default function AssistantPage() {
     setIsThinking(true);
 
     try {
-        const { text: responseText } = await ai.generate({ prompt: trimmedText });
+        const responseText = await assistant(trimmedText);
         const modelMessage: Message = { role: 'model', text: responseText };
         setMessages(prev => [...prev, modelMessage]);
         await playAudio(responseText);
@@ -119,13 +125,14 @@ export default function AssistantPage() {
             <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
                 <Mic className="w-16 h-16 mb-4"/>
                 <p>Click the microphone or type below to ask me anything about your farm data.</p>
+                <p className="text-sm mt-4">Examples: "What was my last checkup result?" or "What's the soil moisture?"</p>
             </div>
           )}
           {messages.map((msg, index) => (
             <div key={index} className={`flex items-start gap-4 ${msg.role === 'user' ? 'justify-end' : ''}`}>
               {msg.role === 'model' && <Bot className="w-6 h-6 text-primary flex-shrink-0" />}
               <div className={`rounded-lg p-3 max-w-lg ${msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
-                <p className="text-sm">{msg.text}</p>
+                <p className="text-sm whitespace-pre-wrap">{msg.text}</p>
               </div>
               {msg.role === 'user' && <User className="w-6 h-6 text-muted-foreground flex-shrink-0" />}
             </div>
@@ -138,6 +145,7 @@ export default function AssistantPage() {
                     </div>
                 </div>
             )}
+            <div ref={messagesEndRef} />
         </CardContent>
         <div className="p-4 border-t relative">
             <Textarea
