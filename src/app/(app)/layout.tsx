@@ -24,6 +24,7 @@ const navItems = [
   { href: "/soil", label: "Soil Analysis", icon: Layers },
   { href: "/reports", label: "Risk Reports", icon: FileText },
   { href: "/history", label: "Checkup History", icon: History },
+  { href: "/assistant", label: "AI Assistant", icon: Bot },
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {

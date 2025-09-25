@@ -8,3 +8,4 @@ import '@/ai-soil-analysis-flow.ts';
 import '@/ai-crop-health-issues-flow.ts';
 import '@/ai/flows/analyze-hyperspectral-image-flow.ts';
 import '@/ai/flows/text-to-speech-flow.ts';
+import '@/ai/flows/assistant-flow.ts';
