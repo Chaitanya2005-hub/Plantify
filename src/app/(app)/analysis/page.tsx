@@ -35,6 +35,7 @@ export default function AnalysisPage() {
     const [hyperspectralAnalysis, setHyperspectralAnalysis] = useState<HyperspectralAnalysis>(null);
     const [error, setError] = useState<string | null>(null);
     const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+    const [isCameraActive, setIsCameraActive] = useState(false);
     const [analysisType, setAnalysisType] = useState<AnalysisType>(null);
     const [file, setFile] = useState<File | null>(null);
 
@@ -43,33 +44,47 @@ export default function AnalysisPage() {
     const normalImageInputRef = useRef<HTMLInputElement>(null);
     const hyperspectralInputRef = useRef<HTMLInputElement>(null);
 
+    const stopCamera = () => {
+        if (videoRef.current && videoRef.current.srcObject) {
+            const stream = videoRef.current.srcObject as MediaStream;
+            stream.getTracks().forEach(track => track.stop());
+            videoRef.current.srcObject = null;
+            setIsCameraActive(false);
+        }
+    };
+    
     useEffect(() => {
-        const getCameraPermission = async () => {
-          try {
-            const stream = await navigator.mediaDevices.getUserMedia({video: true});
-            setHasCameraPermission(true);
-    
-            if (videoRef.current) {
-              videoRef.current.srcObject = stream;
-            }
-          } catch (error) {
-            console.error('Error accessing camera:', error);
-            setHasCameraPermission(false);
-            // Non-intrusive, console is enough. A toast can be annoying if they don't intend to use the camera.
-          }
-        };
-    
-        getCameraPermission();
-
+        // Clean up camera on component unmount
         return () => {
-            if (videoRef.current && videoRef.current.srcObject) {
-                const stream = videoRef.current.srcObject as MediaStream;
-                stream.getTracks().forEach(track => track.stop());
-            }
+            stopCamera();
         }
       }, []);
     
+    const handleActivateCamera = async () => {
+        resetState();
+        setAnalysisType('camera');
+        setIsCameraActive(true);
+
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            setHasCameraPermission(true);
+            if (videoRef.current) {
+                videoRef.current.srcObject = stream;
+            }
+        } catch (error) {
+            console.error('Error accessing camera:', error);
+            setHasCameraPermission(false);
+            setIsCameraActive(false);
+            toast({
+                variant: 'destructive',
+                title: 'Camera Access Denied',
+                description: 'Please enable camera permissions in your browser settings.',
+            });
+        }
+    };
+
     const resetState = () => {
+        stopCamera();
         setAnalysisState('idle');
         setPreviewUrl(null);
         setRecommendation(null);
@@ -91,9 +106,9 @@ export default function AnalysisPage() {
             if (context) {
                 context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
                 const dataUrl = canvas.toDataURL('image/png');
-                resetState();
                 setPreviewUrl(dataUrl);
-                setAnalysisType('camera');
+                // Stop camera after capture
+                stopCamera();
             }
         }
     };
@@ -178,24 +193,30 @@ export default function AnalysisPage() {
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div className="relative w-full aspect-video rounded-lg overflow-hidden border bg-muted flex items-center justify-center">
-                            <video ref={videoRef} className="w-full aspect-video rounded-md" autoPlay muted playsInline />
+                            <video ref={videoRef} className={`w-full aspect-video rounded-md ${isCameraActive ? 'block' : 'hidden'}`} autoPlay muted playsInline />
                             <canvas ref={canvasRef} className="hidden" />
-                            {hasCameraPermission === false && (
+                            {!isCameraActive && hasCameraPermission === false && (
                                 <div className="absolute text-center text-muted-foreground p-4">
                                     <Camera className="mx-auto h-12 w-12 mb-2" />
                                     <p>Camera access denied. Check browser settings.</p>
                                 </div>
                             )}
-                            {hasCameraPermission === null && (
+                             {!isCameraActive && hasCameraPermission !== false && (
                                 <div className="absolute text-center text-muted-foreground p-4">
-                                    <Loader2 className="mx-auto h-12 w-12 animate-spin mb-2" />
-                                    <p>Accessing camera...</p>
+                                    <Camera className="mx-auto h-12 w-12 mb-2" />
+                                    <p>Activate camera to start scanning.</p>
                                 </div>
                             )}
                         </div>
-                        <Button onClick={handleCapture} disabled={hasCameraPermission !== true} className="w-full">
-                            <Camera className="mr-2" /> Capture Image
-                        </Button>
+                        {isCameraActive ? (
+                            <Button onClick={handleCapture} disabled={hasCameraPermission !== true} className="w-full">
+                                <Camera className="mr-2" /> Capture Image
+                            </Button>
+                        ) : (
+                            <Button onClick={handleActivateCamera} className="w-full">
+                                <Camera className="mr-2" /> Activate Camera
+                            </Button>
+                        )}
                     </CardContent>
                 </Card>
                  <Card>
