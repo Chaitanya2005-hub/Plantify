@@ -14,6 +14,8 @@ import { useToast } from "@/hooks/use-toast";
 
 type AnalysisState = 'idle' | 'analyzing' | 'complete' | 'error';
 type Recommendation = {
+    diseaseDetected: string;
+    cropType: string;
     pesticideRecommendation: string;
     reasoning: string;
 } | null;
@@ -103,7 +105,6 @@ export default function AnalysisPage() {
             setFile(selectedFile);
             setAnalysisType('hyperspectral');
             
-            // For preview, we just show a placeholder as we can't render hyperspectral images directly
             const reader = new FileReader();
             reader.onload = (e) => {
                 setPreviewUrl(e.target?.result as string);
@@ -121,11 +122,9 @@ export default function AnalysisPage() {
         setHyperspectralAnalysis(null);
         
         if (analysisType === 'camera' && previewUrl) {
-            const detectedDisease = "Northern Corn Leaf Blight";
             try {
-                await new Promise(resolve => setTimeout(resolve, 2000));
                 const result = await provideCustomizedPesticideRecommendation({
-                    diseaseDetected: detectedDisease,
+                    imageData: previewUrl,
                     plantType: mockFieldData.cropType,
                     soilType: "Loam",
                     location: mockFieldData.location,
@@ -254,14 +253,19 @@ export default function AnalysisPage() {
                         {analysisState === 'complete' && (
                             <div className="w-full text-left space-y-6">
                                 {recommendation && (
-                                    <>
+                                    <div className="space-y-4">
                                         <div>
-                                            <h3 className="font-semibold flex items-center gap-2 mb-2"><CheckCircle className="text-destructive"/> Disease Detected</h3>
-                                            <p className="font-bold text-lg">Northern Corn Leaf Blight</p>
+                                            <h3 className="font-semibold">Crop Type</h3>
+                                            <p>{recommendation.cropType}</p>
                                         </div>
                                         <Separator />
                                         <div>
-                                            <h3 className="font-semibold flex items-center gap-2 mb-2"><Bot className="text-primary"/> AI Recommendation</h3>
+                                            <h3 className="font-semibold flex items-center gap-2 mb-2"><CheckCircle className="text-destructive"/> Disease Detected</h3>
+                                            <p className="font-bold text-lg">{recommendation.diseaseDetected}</p>
+                                        </div>
+                                        <Separator />
+                                        <div>
+                                            <h3 className="font-semibold flex items-center gap-2 mb-2"><Bot className="text-primary"/> AI Recommended Cure</h3>
                                             <div className="space-y-4 text-sm p-4 bg-primary/5 rounded-lg border border-primary/20">
                                                 <div>
                                                     <h4 className="font-medium">Recommended Treatment:</h4>
@@ -273,7 +277,7 @@ export default function AnalysisPage() {
                                                 </div>
                                             </div>
                                         </div>
-                                    </>
+                                    </div>
                                 )}
                                 {hyperspectralAnalysis && (
                                      <div>
