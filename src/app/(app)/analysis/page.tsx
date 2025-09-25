@@ -12,6 +12,8 @@ import { provideCustomizedPesticideRecommendation } from "@/ai/flows/provide-cus
 import { analyzeHyperspectralImage } from "@/ai/flows/analyze-hyperspectral-image";
 import { mockFieldData } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
+import { useHistory } from "@/hooks/use-history";
+import type { Checkup } from "@/types";
 
 type AnalysisState = 'idle' | 'analyzing' | 'complete' | 'error';
 type AnalysisType = 'camera' | 'normalImage' | 'hyperspectral' | null;
@@ -29,6 +31,7 @@ type HyperspectralAnalysis = {
 
 export default function AnalysisPage() {
     const { toast } = useToast();
+    const { addHistoryItem } = useHistory();
     const [analysisState, setAnalysisState] = useState<AnalysisState>('idle');
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [recommendation, setRecommendation] = useState<Recommendation>(null);
@@ -62,7 +65,6 @@ export default function AnalysisPage() {
 
         document.addEventListener("visibilitychange", handleVisibilityChange);
         
-        // Clean up camera on component unmount
         return () => {
             document.removeEventListener("visibilitychange", handleVisibilityChange);
             stopCamera();
@@ -146,6 +148,12 @@ export default function AnalysisPage() {
         }
     };
 
+    const determineStatus = (disease: string): Checkup['status'] => {
+        if (disease === 'None') return 'Healthy';
+        if (disease.toLowerCase().includes('early') || disease.toLowerCase().includes('mild')) return 'At Risk';
+        return 'Diseased';
+    }
+
     const handleAnalyze = async () => {
         if (!previewUrl || !analysisType) return;
         
@@ -164,6 +172,13 @@ export default function AnalysisPage() {
                 });
                 setRecommendation(result);
                 setAnalysisState('complete');
+                addHistoryItem({
+                    name: `${analysisType === 'camera' ? 'Camera' : 'Image'} Scan`,
+                    cropType: result.cropType,
+                    disease: result.diseaseDetected,
+                    status: determineStatus(result.diseaseDetected)
+                });
+
             } catch (e) {
                 console.error(e);
                 setError("Failed to get recommendation from AI. Please try again.");
@@ -177,6 +192,13 @@ export default function AnalysisPage() {
                 });
                 setHyperspectralAnalysis(result);
                 setAnalysisState('complete');
+                // For hyperspectral, we might not have a single disease name, so we log it differently
+                addHistoryItem({
+                    name: `Hyperspectral: ${file.name}`,
+                    cropType: 'Unknown', // Or we could try to infer this
+                    disease: "See Report",
+                    status: 'At Risk' // Default for detailed reports
+                });
             } catch (e) {
                 console.error(e);
                 setError("Failed to analyze hyperspectral image. Please try again.");
@@ -356,7 +378,4 @@ export default function AnalysisPage() {
             </Card>
         </div>
     );
-
-    
-
-    
+}

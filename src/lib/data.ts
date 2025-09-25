@@ -1,13 +1,4 @@
-import type { Checkup, TrendData } from '@/types';
-
-export const checkupHistory: Checkup[] = [
-  { id: '1', name: 'Alpha-1', date: '2024-07-15', cropType: 'Corn', disease: 'Northern Corn Leaf Blight', status: 'At Risk' },
-  { id: '2', name: 'Beta-7', date: '2024-07-12', cropType: 'Soybean', disease: 'None', status: 'Healthy' },
-  { id: '3', name: 'Gamma-3', date: '2024-07-10', cropType: 'Wheat', disease: 'Powdery Mildew', status: 'Diseased' },
-  { id: '4', name: 'Alpha-1', date: '2024-06-28', cropType: 'Corn', disease: 'None', status: 'Healthy' },
-  { id: '5', name: 'Delta-5', date: '2024-06-25', cropType: 'Corn', disease: 'Gray Leaf Spot', status: 'At Risk' },
-  { id: '6', name: 'Beta-7', date: '2024-06-20', cropType: 'Soybean', disease: 'None', status: 'Healthy' },
-];
+import type { TrendData } from '@/types';
 
 export const healthTrends: TrendData[] = [
   { month: 'Jan', soilMoisture: 45, temperature: 15, plantHealth: 80 },

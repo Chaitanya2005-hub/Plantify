@@ -13,3 +13,11 @@ export type TrendData = {
   temperature: number;
   plantHealth: number;
 };
+
+export type WeatherData = {
+  temperature: number;
+  windSpeed: number;
+  humidity: number;
+  sunHours: number;
+  location: string;
+};
