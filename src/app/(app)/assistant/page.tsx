@@ -38,9 +38,9 @@ export default function AssistantPage() {
   const [isThinking, setIsThinking] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [speechRecognition, setSpeechRecognition] = useState<any>(null);
   const [language, setLanguage] = useState('en-US');
 
+  const speechRecognitionRef = useRef<any>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -50,7 +50,6 @@ export default function AssistantPage() {
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = false;
-      recognition.lang = language;
       
       recognition.onstart = () => setIsListening(true);
       recognition.onend = () => setIsListening(false);
@@ -64,30 +63,37 @@ export default function AssistantPage() {
         setInput(transcript);
         handleSubmit(transcript);
       };
-      setSpeechRecognition(recognition);
+      speechRecognitionRef.current = recognition;
+    } else {
+        toast({
+            variant: 'destructive',
+            title: 'Not Supported',
+            description: 'Speech recognition is not supported in this browser.',
+        });
     }
-  }, [toast, language]);
+  }, [toast]);
   
+  useEffect(() => {
+      if (speechRecognitionRef.current) {
+        speechRecognitionRef.current.lang = language;
+      }
+  }, [language]);
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isThinking]);
 
 
   const handleMicClick = () => {
-    if (!speechRecognition) {
-      toast({
-        variant: 'destructive',
-        title: 'Not Supported',
-        description: 'Speech recognition is not supported in this browser.',
-      });
+    if (!speechRecognitionRef.current) {
       return;
     }
     
     if (isListening) {
-      speechRecognition.stop();
+      speechRecognitionRef.current.stop();
     } else {
       setInput('');
-      speechRecognition.start();
+      speechRecognitionRef.current.start();
     }
   };
 
@@ -112,6 +118,10 @@ export default function AssistantPage() {
   const handleSubmit = async (text: string) => {
     const trimmedText = text.trim();
     if (!trimmedText) return;
+
+    if(isListening) {
+        speechRecognitionRef.current?.stop();
+    }
 
     const userMessage: Message = { role: 'user', text: trimmedText };
     setMessages(prev => [...prev, userMessage]);
