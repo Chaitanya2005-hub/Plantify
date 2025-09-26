@@ -37,20 +37,27 @@ const getCheckupHistoryTool = ai.defineTool(
   }
 );
 
+const AssistantFlowInputSchema = z.object({
+    prompt: z.string(),
+    language: z.string(),
+});
+
 export const assistantFlow = ai.defineFlow(
   {
     name: 'assistantFlow',
-    inputSchema: z.string(),
+    inputSchema: AssistantFlowInputSchema,
     outputSchema: z.string(),
   },
-  async (prompt, streamingCallback) => {
+  async ({prompt, language}) => {
     const llmResponse = await ai.generate({
       prompt: prompt,
       model: 'googleai/gemini-2.5-flash',
       tools: [getFieldDataTool, getCheckupHistoryTool],
       system: `You are a friendly and knowledgeable AI assistant for the CropWise application, designed to be like having an expert agronomist in your pocket. Your goal is to help users with all aspects of farming.
 
-You can answer general questions about crop diseases, plant information, farming techniques, and more. Use simple, clear, and easy-to-understand English.
+You can answer general questions about crop diseases, plant information, farming techniques, and more. 
+
+Respond in the user's specified language: ${language}. Use simple, clear, and easy-to-understand language.
 
 If the user asks about their own farm, use the provided tools to get their specific field data and checkup history to give a personalized and actionable answer.
 
@@ -62,6 +69,6 @@ If you don't know the answer or a question is outside the scope of agriculture, 
   }
 );
 
-export async function assistant(prompt: string) {
-  return assistantFlow(prompt);
+export async function assistant(prompt: string, language: string) {
+  return assistantFlow({prompt, language});
 }

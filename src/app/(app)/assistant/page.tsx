@@ -3,16 +3,33 @@
 import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Mic, Bot, Loader2, User, Volume2, CornerDownLeft } from 'lucide-react';
+import { Mic, Bot, Loader2, User, Volume2, CornerDownLeft, Languages } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { textToSpeech } from '@/ai/flows/text-to-speech-flow';
 import { assistant } from '@/ai/flows/assistant-flow';
 import { useToast } from '@/hooks/use-toast';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 type Message = {
   role: 'user' | 'model';
   text: string;
 };
+
+const supportedLanguages = [
+    { code: 'en-US', name: 'English (US)' },
+    { code: 'en-IN', name: 'English (India)' },
+    { code: 'hi-IN', name: 'Hindi' },
+    { code: 'te-IN', name: 'Telugu' },
+    { code: 'es-ES', name: 'Spanish' },
+    { code: 'fr-FR', name: 'French' },
+    { code: 'de-DE', name: 'German' },
+];
 
 export default function AssistantPage() {
   const { toast } = useToast();
@@ -22,6 +39,7 @@ export default function AssistantPage() {
   const [isListening, setIsListening] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speechRecognition, setSpeechRecognition] = useState<any>(null);
+  const [language, setLanguage] = useState('en-US');
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -32,7 +50,7 @@ export default function AssistantPage() {
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = false;
-      recognition.lang = 'en-US';
+      recognition.lang = language;
       
       recognition.onstart = () => setIsListening(true);
       recognition.onend = () => setIsListening(false);
@@ -48,7 +66,7 @@ export default function AssistantPage() {
       };
       setSpeechRecognition(recognition);
     }
-  }, [toast]);
+  }, [toast, language]);
   
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -101,7 +119,7 @@ export default function AssistantPage() {
     setIsThinking(true);
 
     try {
-        const responseText = await assistant(trimmedText);
+        const responseText = await assistant(trimmedText, language);
         const modelMessage: Message = { role: 'model', text: responseText };
         setMessages(prev => [...prev, modelMessage]);
         await playAudio(responseText);
@@ -117,8 +135,21 @@ export default function AssistantPage() {
   return (
     <div className="flex h-[calc(100vh-8rem)] flex-col">
       <Card className="flex-1 flex flex-col">
-        <CardHeader>
+        <CardHeader className="flex flex-row justify-between items-center">
           <CardTitle className="flex items-center gap-2"><Bot /> AI Assistant</CardTitle>
+          <div className="flex items-center gap-2">
+            <Languages className="w-5 h-5 text-muted-foreground"/>
+            <Select value={language} onValueChange={setLanguage}>
+                <SelectTrigger className="w-[180px]">
+                    <SelectValue placeholder="Select language" />
+                </SelectTrigger>
+                <SelectContent>
+                    {supportedLanguages.map(lang => (
+                        <SelectItem key={lang.code} value={lang.code}>{lang.name}</SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+          </div>
         </CardHeader>
         <CardContent className="flex-1 overflow-y-auto space-y-4 p-6">
           {messages.length === 0 && (
