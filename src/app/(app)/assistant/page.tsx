@@ -1,6 +1,6 @@
 
 'use client';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Mic, Bot, Loader2, User, Volume2, CornerDownLeft, Languages } from 'lucide-react';
@@ -83,6 +83,32 @@ export default function AssistantPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isThinking]);
 
+  const handleSubmit = useCallback(async (text: string) => {
+    const trimmedText = text.trim();
+    if (!trimmedText) return;
+
+    if (isListening) {
+      speechRecognitionRef.current?.stop();
+    }
+
+    const userMessage: Message = { role: 'user', text: trimmedText };
+    setMessages(prev => [...prev, userMessage]);
+    setInput('');
+    setIsThinking(true);
+
+    try {
+      const responseText = await assistant(trimmedText, language);
+      const modelMessage: Message = { role: 'model', text: responseText };
+      setMessages(prev => [...prev, modelMessage]);
+      await playAudio(responseText);
+    } catch (error) {
+      console.error('Error generating response:', error);
+      const errorMessage: Message = { role: 'model', text: 'Sorry, I encountered an error. Please try again.' };
+      setMessages(prev => [...prev, errorMessage]);
+    } finally {
+      setIsThinking(false);
+    }
+  }, [language, isListening]);
 
   const handleMicClick = () => {
     if (!speechRecognitionRef.current) {
@@ -112,33 +138,6 @@ export default function AssistantPage() {
         console.error('Error playing audio:', e);
         toast({ variant: 'destructive', title: 'Playback Error', description: e.message || 'Could not play audio.' });
         setIsPlaying(false);
-    }
-  };
-
-  const handleSubmit = async (text: string) => {
-    const trimmedText = text.trim();
-    if (!trimmedText) return;
-
-    if(isListening) {
-        speechRecognitionRef.current?.stop();
-    }
-
-    const userMessage: Message = { role: 'user', text: trimmedText };
-    setMessages(prev => [...prev, userMessage]);
-    setInput('');
-    setIsThinking(true);
-
-    try {
-        const responseText = await assistant(trimmedText, language);
-        const modelMessage: Message = { role: 'model', text: responseText };
-        setMessages(prev => [...prev, modelMessage]);
-        await playAudio(responseText);
-    } catch (error) {
-        console.error('Error generating response:', error);
-        const errorMessage: Message = { role: 'model', text: 'Sorry, I encountered an error. Please try again.' };
-        setMessages(prev => [...prev, errorMessage]);
-    } finally {
-        setIsThinking(false);
     }
   };
 
