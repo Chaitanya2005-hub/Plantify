@@ -153,7 +153,7 @@ export default function SoilAnalysisPage() {
                                     height="100%"
                                     loading="lazy"
                                     allowFullScreen
-                                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${geolocation.longitude-0.01}%2C${geolocation.latitude-0.01}%2C${geolocation.longitude+0.01}%2C${geolocation.latitude+0.01}&layer=mapnik&marker=${geolocation.latitude}%2C${geolocation.longitude}`}
+                                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${geolocation.longitude-0.01}%2C${geolocation.latitude-0.01}%2C${geolocation.longitude+0.01}%2C${geolocation.latitude+0.01}&layer=cyclosm&marker=${geolocation.latitude}%2C${geolocation.longitude}`}
                                 ></iframe>
                             </div>
                         ) : (
