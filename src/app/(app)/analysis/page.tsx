@@ -140,11 +140,14 @@ export default function AnalysisPage() {
             setFile(selectedFile);
             setAnalysisType(type);
             
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                setPreviewUrl(e.target?.result as string);
-            };
-            reader.readAsDataURL(selectedFile);
+            // Only generate a preview URL for normal images
+            if (type === 'normalImage') {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    setPreviewUrl(e.target?.result as string);
+                };
+                reader.readAsDataURL(selectedFile);
+            }
         }
     };
 
@@ -155,12 +158,13 @@ export default function AnalysisPage() {
     }
 
     const handleAnalyze = async () => {
-        if (!previewUrl || !analysisType) return;
+        if (!previewUrl && !file) return;
         
         setAnalysisState('analyzing');
         setError(null);
         
-        if (analysisType === 'camera' || analysisType === 'normalImage') {
+        // This condition ensures we have image data for normal/camera analysis
+        if ((analysisType === 'camera' || analysisType === 'normalImage') && previewUrl) {
             try {
                 const result = await provideCustomizedPesticideRecommendation({
                     imageData: previewUrl,
@@ -182,10 +186,11 @@ export default function AnalysisPage() {
                 setError("Failed to get recommendation from AI. Please try again.");
                 setAnalysisState('error');
             }
-        } else if (analysisType === 'hyperspectral' && file) {
-            try {
+        // This condition handles hyperspectral files
+        } else if (analysisType === 'hyperspectral' && file && previewUrl) {
+             try {
                 const result = await analyzeHyperspectralImage({
-                    imageData: previewUrl,
+                    imageData: previewUrl, // Data URI from file reader
                     fileName: file.name
                 });
                 setHyperspectralAnalysis(result);
@@ -308,12 +313,14 @@ export default function AnalysisPage() {
                          <div className="w-full max-w-md mx-auto space-y-4">
                              {previewUrl && (analysisType==='camera' || analysisType === 'normalImage') && <Image src={previewUrl} alt="Preview" width={400} height={225} className="rounded-lg object-cover mx-auto" />}
                              {file && (
-                                 <div className="p-4 rounded-lg bg-muted border text-left">
-                                     <p className="font-semibold text-sm">File ready for analysis:</p>
+                                <div className="p-4 rounded-lg bg-muted border text-left">
+                                     <p className="font-semibold text-sm">
+                                         {analysisType === 'hyperspectral' ? 'Hyperspectral file ready for analysis:' : 'Image ready for analysis:'}
+                                     </p>
                                      <p className="text-xs text-muted-foreground truncate">{file.name}</p>
                                  </div>
                              )}
-                             <Button onClick={handleAnalyze} disabled={analysisState === 'analyzing' || !previewUrl} className="w-full">
+                             <Button onClick={handleAnalyze} disabled={analysisState === 'analyzing' || (!previewUrl && !file)} className="w-full">
                                  {analysisState === 'analyzing' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                  {getAnalysisButtonText()}
                              </Button>
@@ -335,13 +342,13 @@ export default function AnalysisPage() {
                     {analysisState === 'complete' && (
                         <div className="grid md:grid-cols-2 gap-8 w-full">
                             <div className="space-y-4">
-                                {previewUrl && (
+                                {previewUrl && (analysisType==='camera' || analysisType === 'normalImage') && (
                                     <div className="space-y-2">
                                         <h3 className="font-semibold text-left">Analyzed Image</h3>
                                         <Image src={previewUrl} alt="Analyzed image" width={400} height={225} className="rounded-lg object-cover w-full" />
                                     </div>
                                 )}
-                                 {file && !previewUrl && (
+                                 {file && (
                                      <div className="p-4 rounded-lg bg-muted border text-left">
                                          <p className="font-semibold text-sm">Analyzed File:</p>
                                          <p className="text-xs text-muted-foreground truncate">{file.name}</p>
@@ -357,7 +364,7 @@ export default function AnalysisPage() {
                                         </div>
                                         <Separator />
                                         <div>
-                                            <h3 className="font-semibold flex items-center gap-2 mb-2"><CheckCircle className="text-destructive"/> Disease Detected</h3>
+                                            <h3 className="font-semibold flex items-center gap-2 mb-2"><CheckCircle className="text-primary"/> Disease Detected</h3>
                                             <p className="font-bold text-lg">{recommendation.diseaseDetected}</p>
                                         </div>
                                         <Separator />
@@ -391,5 +398,6 @@ export default function AnalysisPage() {
             </Card>
         </div>
     );
+}
 
     
