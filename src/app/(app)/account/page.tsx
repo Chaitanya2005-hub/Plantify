@@ -1,6 +1,8 @@
 
 "use client";
 
+import { useState, useRef } from "react";
+import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,7 +12,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { User, Camera } from "lucide-react";
 
 const accountFormSchema = z.object({
@@ -23,6 +25,8 @@ const accountFormSchema = z.object({
 
 export default function AccountPage() {
   const { toast } = useToast();
+  const [profilePic, setProfilePic] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<z.infer<typeof accountFormSchema>>({
     resolver: zodResolver(accountFormSchema),
@@ -37,11 +41,23 @@ export default function AccountPage() {
 
   function onSubmit(values: z.infer<typeof accountFormSchema>) {
     console.log(values);
+    console.log("Profile Picture:", profilePic ? "Set" : "Not Set");
     toast({
       title: "Profile Updated",
       description: "Your details have been saved successfully.",
     });
   }
+
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setProfilePic(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -57,11 +73,19 @@ export default function AccountPage() {
               <div className="flex items-center gap-6">
                 <div className="relative">
                    <Avatar className="h-24 w-24">
+                        <AvatarImage src={profilePic ?? undefined} alt="Profile Picture" />
                         <AvatarFallback>
                           <User className="h-12 w-12" />
                         </AvatarFallback>
                     </Avatar>
-                    <Button type="button" size="icon" className="absolute bottom-0 right-0 rounded-full h-8 w-8" onClick={() => toast({ title: "Feature not available", description: "Profile picture uploads are coming soon!"})}>
+                    <input 
+                      type="file" 
+                      ref={fileInputRef}
+                      onChange={handleImageChange}
+                      className="hidden"
+                      accept="image/png, image/jpeg, image/gif"
+                    />
+                    <Button type="button" size="icon" className="absolute bottom-0 right-0 rounded-full h-8 w-8" onClick={() => fileInputRef.current?.click()}>
                         <Camera className="h-4 w-4" />
                         <span className="sr-only">Change profile picture</span>
                     </Button>
