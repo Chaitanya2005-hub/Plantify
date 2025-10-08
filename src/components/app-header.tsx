@@ -1,7 +1,8 @@
+
 "use client";
 
 import Image from "next/image";
-import { Bell, Mail, Moon, Sun } from "lucide-react";
+import { Bell, Mail, Moon, Sun, User } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import placeholderImages from "@/lib/placeholder-images.json";
 
 function ThemeToggler() {
   const { theme, setTheme } = useTheme();
@@ -37,7 +37,6 @@ function ThemeToggler() {
 }
 
 export default function AppHeader() {
-  const userAvatar = placeholderImages.placeholderImages.find(p => p.id === 'user-avatar');
   
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
@@ -81,8 +80,9 @@ export default function AppHeader() {
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="relative h-10 w-10 rounded-full">
               <Avatar className="h-10 w-10">
-                {userAvatar && <AvatarImage src={userAvatar.imageUrl} alt="User Avatar" data-ai-hint={userAvatar.imageHint} />}
-                <AvatarFallback>U</AvatarFallback>
+                <AvatarFallback>
+                  <User />
+                </AvatarFallback>
               </Avatar>
             </Button>
           </DropdownMenuTrigger>
