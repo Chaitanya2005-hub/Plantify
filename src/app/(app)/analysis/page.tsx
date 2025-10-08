@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { AlertCircle, Bot, CheckCircle, FileUp, Loader2, Camera, Video, Image as ImageIcon } from "lucide-react";
 import { provideCustomizedPesticideRecommendation } from "@/ai/flows/provide-customized-pesticide-recommendation";
 import { analyzeHyperspectralImage } from "@/ai/flows/analyze-hyperspectral-image";
@@ -137,17 +138,13 @@ export default function AnalysisPage() {
         const selectedFile = event.target.files?.[0];
         if (selectedFile) {
             resetState();
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                setPreviewUrl(e.target?.result as string);
+            };
+            reader.readAsDataURL(selectedFile);
             setFile(selectedFile);
             setAnalysisType(type);
-            
-            // Only generate a preview URL for normal images
-            if (type === 'normalImage') {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    setPreviewUrl(e.target?.result as string);
-                };
-                reader.readAsDataURL(selectedFile);
-            }
         }
     };
 
@@ -163,8 +160,9 @@ export default function AnalysisPage() {
         setAnalysisState('analyzing');
         setError(null);
         
-        // This condition ensures we have image data for normal/camera analysis
-        if ((analysisType === 'camera' || analysisType === 'normalImage') && previewUrl) {
+        if (!previewUrl) return;
+
+        if (analysisType === 'camera' || analysisType === 'normalImage') {
             try {
                 const result = await provideCustomizedPesticideRecommendation({
                     imageData: previewUrl,
@@ -186,8 +184,7 @@ export default function AnalysisPage() {
                 setError("Failed to get recommendation from AI. Please try again.");
                 setAnalysisState('error');
             }
-        // This condition handles hyperspectral files
-        } else if (analysisType === 'hyperspectral' && file && previewUrl) {
+        } else if (analysisType === 'hyperspectral' && file) {
              try {
                 const result = await analyzeHyperspectralImage({
                     imageData: previewUrl, // Data URI from file reader
@@ -250,9 +247,25 @@ export default function AnalysisPage() {
                                 <Camera className="mr-2" /> Capture Image
                             </Button>
                         ) : (
-                            <Button onClick={handleActivateCamera} className="w-full">
-                                <Camera className="mr-2" /> Activate Camera
-                            </Button>
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button className="w-full">
+                                        <Camera className="mr-2" /> Activate Camera
+                                    </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Ready to Scan?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            This will activate your device's camera. Please position the crop leaf in the frame.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction onClick={handleActivateCamera}>Continue</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
                         )}
                     </CardContent>
                 </Card>
@@ -320,7 +333,7 @@ export default function AnalysisPage() {
                                      <p className="text-xs text-muted-foreground truncate">{file.name}</p>
                                  </div>
                              )}
-                             <Button onClick={handleAnalyze} disabled={analysisState === 'analyzing' || (!previewUrl && !file)} className="w-full">
+                             <Button onClick={handleAnalyze} disabled={analysisState === 'analyzing' || (!previewUrl)} className="w-full">
                                  {analysisState === 'analyzing' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                  {getAnalysisButtonText()}
                              </Button>
@@ -399,5 +412,7 @@ export default function AnalysisPage() {
         </div>
     );
 }
+
+    
 
     
