@@ -23,6 +23,15 @@ const accountFormSchema = z.object({
   gender: z.enum(["male", "female", "other", "prefer_not_to_say"]).optional(),
 });
 
+const getInitials = (name: string) => {
+    const names = name.split(' ');
+    if (names.length > 1) {
+        return `${names[0][0]}${names[names.length - 1][0]}`.toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+}
+
+
 export default function AccountPage() {
   const { toast } = useToast();
   const [profilePic, setProfilePic] = useState<string | null>(null);
@@ -38,6 +47,8 @@ export default function AccountPage() {
       gender: "male",
     },
   });
+  
+  const watchedFullName = form.watch("fullName");
 
   function onSubmit(values: z.infer<typeof accountFormSchema>) {
     console.log(values);
@@ -72,10 +83,10 @@ export default function AccountPage() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
               <div className="flex items-center gap-6">
                 <div className="relative">
-                   <Avatar className="h-24 w-24">
+                   <Avatar className="h-24 w-24 text-4xl">
                         <AvatarImage src={profilePic ?? undefined} alt="Profile Picture" />
                         <AvatarFallback>
-                          <User className="h-12 w-12" />
+                          {watchedFullName ? getInitials(watchedFullName) : <User className="h-12 w-12" />}
                         </AvatarFallback>
                     </Avatar>
                     <input 
