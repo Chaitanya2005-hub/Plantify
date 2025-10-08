@@ -1,8 +1,8 @@
 
 "use client";
 
-import Image from "next/image";
-import { Bell, Mail, Moon, Sun, User } from "lucide-react";
+import Link from "next/link";
+import { Bell, Mail, Moon, Sun, User, Settings } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 function ThemeToggler() {
   const { theme, setTheme } = useTheme();
@@ -89,6 +89,11 @@ export default function AppHeader() {
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+                <Link href="/account" className="flex items-center">
+                    <Settings className="mr-2" /> My Profile
+                </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
               <ThemeToggler />
             </DropdownMenuItem>

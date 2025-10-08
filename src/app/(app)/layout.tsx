@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, ScanLine, FileText, History, Bot, Layers } from "lucide-react";
+import { Home, ScanLine, FileText, History, Bot, Layers, User } from "lucide-react";
 import { Toaster } from "@/components/ui/toaster";
 
 import {
@@ -27,6 +27,7 @@ const navItems = [
   { href: "/reports", label: "Risk Reports", icon: FileText },
   { href: "/history", label: "Checkup History", icon: History },
   { href: "/assistant", label: "AI Assistant", icon: Bot },
+  { href: "/account", label: "My Account", icon: User },
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
