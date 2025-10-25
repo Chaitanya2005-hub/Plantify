@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 export const metadata: Metadata = {
   title: "CropWise",
   description: "AI-Powered Crop and Soil Health Monitoring",
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({
