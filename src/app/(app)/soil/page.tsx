@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -38,6 +39,11 @@ export default function SoilAnalysisPage() {
         },
     });
 
+     useEffect(() => {
+        // Automatically fetch location on component mount
+        handleUseCurrentLocation();
+    }, []);
+
     async function onSubmit(values: z.infer<typeof formSchema>) {
         if (!geolocation) {
             toast({
@@ -68,45 +74,55 @@ export default function SoilAnalysisPage() {
             setIsLoading(false);
         }
     }
+    
+    const handleReverseGeocode = async (latitude: number, longitude: number) => {
+        try {
+            const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+            const data = await response.json();
+            const locationName = data.address.city || data.address.town || data.address.village || data.display_name || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+            form.setValue("location", locationName);
+        } catch (error) {
+            console.error("Reverse geocoding failed:", error);
+            form.setValue("location", `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+        } finally {
+             setIsLocating(false);
+        }
+    };
+
 
     const handleUseCurrentLocation = () => {
         setIsLocating(true);
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
-                async (position) => {
+                (position) => {
                     const { latitude, longitude } = position.coords;
                     setGeolocation({ latitude, longitude });
-
-                    // Reverse geocode to get a location name
-                    try {
-                        const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
-                        const data = await response.json();
-                        const locationName = data.address.city || data.address.town || data.address.village || data.display_name || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-                        form.setValue("location", locationName);
-                    } catch (error) {
-                        console.error("Reverse geocoding failed:", error);
-                        form.setValue("location", `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
-                    } finally {
-                         setIsLocating(false);
-                    }
+                    handleReverseGeocode(latitude, longitude);
                 },
-                (error) => {
-                    console.error("Geolocation error:", error);
+                () => {
                     toast({
                         variant: "destructive",
                         title: "Location Error",
-                        description: "Could not retrieve your location. Please enable permissions and try again.",
+                        description: "Could not retrieve your location. Falling back to default.",
                     });
-                    setIsLocating(false);
+                    // Fallback to mock data coordinates
+                    const fallbackLatitude = 18.29; 
+                    const fallbackLongitude = 83.4; 
+                    setGeolocation({ latitude: fallbackLatitude, longitude: fallbackLongitude });
+                    handleReverseGeocode(fallbackLatitude, fallbackLongitude);
                 }
             );
         } else {
             toast({
                 variant: "destructive",
                 title: "Location Error",
-                description: "Geolocation is not supported by your browser.",
+                description: "Geolocation is not supported by your browser. Falling back to default.",
             });
-            setIsLocating(false);
+             // Fallback to mock data coordinates
+            const fallbackLatitude = 18.29; 
+            const fallbackLongitude = 83.4; 
+            setGeolocation({ latitude: fallbackLatitude, longitude: fallbackLongitude });
+            handleReverseGeocode(fallbackLatitude, fallbackLongitude);
         }
     };
 
@@ -124,7 +140,7 @@ export default function SoilAnalysisPage() {
                             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                                 <Button type="button" variant="outline" className="w-full" onClick={handleUseCurrentLocation} disabled={isLocating}>
                                     {isLocating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LocateFixed />}
-                                    {isLocating ? 'Fetching Location...' : 'Use Current Location'}
+                                    {isLocating ? 'Fetching Location...' : 'Refresh Current Location'}
                                 </Button>
                                  <FormField control={form.control} name="location" render={({ field }) => (
                                     <FormItem><FormLabel>Location Name</FormLabel><FormControl><Input {...field} placeholder="Location will appear here..." readOnly /></FormControl><FormMessage /></FormItem>
@@ -148,7 +164,7 @@ export default function SoilAnalysisPage() {
                     <CardContent className="flex-1 flex flex-col items-center justify-center text-center p-6 space-y-4">
                         {geolocation ? (
                             <div className="w-full h-64 rounded-lg overflow-hidden border">
-                                <iframe
+                               <iframe
                                     width="100%"
                                     height="100%"
                                     loading="lazy"
@@ -158,7 +174,7 @@ export default function SoilAnalysisPage() {
                             </div>
                         ) : (
                              <div className="w-full h-64 rounded-lg bg-muted flex items-center justify-center">
-                                <p className="text-muted-foreground">Map will appear here</p>
+                                {isLocating ? <Loader2 className="h-8 w-8 animate-spin" /> : <p className="text-muted-foreground">Map will appear here</p>}
                             </div>
                         )}
                         {isLoading ? (
@@ -173,7 +189,7 @@ export default function SoilAnalysisPage() {
                         ) : (
                             <div className="space-y-2 flex-1 flex flex-col items-center justify-center">
                                 <Layers className="h-12 w-12 text-muted-foreground mx-auto" />
-                                <p className="text-muted-foreground">{geolocation ? 'Analysis will appear here.' : 'Your soil analysis will appear here.'}</p>
+                                <p className="text-muted-foreground">{geolocation ? 'Your analysis will appear here.' : 'Fetching location to generate analysis...'}</p>
                             </div>
                         )}
                     </CardContent>

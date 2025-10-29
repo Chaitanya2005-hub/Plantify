@@ -139,7 +139,19 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   
   useEffect(() => {
-    // Default to mock data first
+    const fetchWeather = async (latitude: number, longitude: number) => {
+      try {
+        const weatherData = await getWeatherData(latitude, longitude);
+        setWeather(weatherData);
+      } catch (e) {
+        console.error("Failed to fetch weather data", e);
+        setError("Could not fetch weather data. Using mock data.");
+        setWeather(mockWeather);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
     const mockWeather = {
         temperature: 28,
         humidity: 60,
@@ -148,31 +160,24 @@ export default function DashboardPage() {
         location: mockFieldData.location,
     };
 
+    const handleLocationError = (message: string) => {
+      setError(message);
+      setWeather(mockWeather);
+      setIsLoading(false);
+    }
+
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          try {
-            const { latitude, longitude } = position.coords;
-            const weatherData = await getWeatherData(latitude, longitude);
-            setWeather(weatherData);
-          } catch(e) {
-            console.error("Failed to fetch weather data", e);
-            setError("Could not fetch weather data. Using mock data.");
-            setWeather(mockWeather);
-          } finally {
-            setIsLoading(false);
-          }
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          fetchWeather(latitude, longitude);
         },
-        (err) => {
-          setError("Could not get location. Please enable location services. Using mock data.");
-           setWeather(mockWeather);
-          setIsLoading(false);
+        () => {
+          handleLocationError("Could not get location. Please enable location services. Using mock data.");
         }
       );
     } else {
-      setError("Geolocation is not supported by this browser. Using mock data.");
-      setWeather(mockWeather);
-      setIsLoading(false);
+      handleLocationError("Geolocation is not supported by this browser. Using mock data.");
     }
   }, []);
 
