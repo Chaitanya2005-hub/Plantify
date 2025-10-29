@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -29,27 +29,22 @@ export default function SoilAnalysisPage() {
     const [analysis, setAnalysis] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [geolocation, setGeolocation] = useState<Geolocation>(null);
-    const [isLocating, setIsLocating] = useState(true); // Start with locating true
+    const [isLocating, setIsLocating] = useState(false);
     
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
         defaultValues: {
             cropType: mockFieldData.cropType,
-            location: "Fetching location...",
+            location: "",
         },
     });
-
-     useEffect(() => {
-        // Automatically fetch location on component mount
-        handleUseCurrentLocation();
-    }, []);
 
     async function onSubmit(values: z.infer<typeof formSchema>) {
         if (!geolocation) {
             toast({
                 variant: "destructive",
                 title: "Location Required",
-                description: "Could not determine your location. Please refresh and allow location access.",
+                description: "Please use your current location to generate a soil analysis.",
             });
             return;
         }
@@ -94,6 +89,7 @@ export default function SoilAnalysisPage() {
         setIsLocating(true);
         setGeolocation(null);
         form.setValue("location", "Fetching location...");
+        toast({ title: "Fetching your location..." });
 
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
@@ -106,26 +102,20 @@ export default function SoilAnalysisPage() {
                     toast({
                         variant: "destructive",
                         title: "Location Error",
-                        description: "Could not retrieve your location. Falling back to default.",
+                        description: "Could not retrieve your location. Please enable location services in your browser.",
                     });
-                    // Fallback to mock data coordinates
-                    const fallbackLatitude = 18.29; 
-                    const fallbackLongitude = 83.4; 
-                    setGeolocation({ latitude: fallbackLatitude, longitude: fallbackLongitude });
-                    handleReverseGeocode(fallbackLatitude, fallbackLongitude);
+                    form.setValue("location", "");
+                    setIsLocating(false);
                 }
             );
         } else {
             toast({
                 variant: "destructive",
                 title: "Location Error",
-                description: "Geolocation is not supported by your browser. Falling back to default.",
+                description: "Geolocation is not supported by your browser.",
             });
-             // Fallback to mock data coordinates
-            const fallbackLatitude = 18.29; 
-            const fallbackLongitude = 83.4; 
-            setGeolocation({ latitude: fallbackLatitude, longitude: fallbackLongitude });
-            handleReverseGeocode(fallbackLatitude, fallbackLongitude);
+            form.setValue("location", "");
+            setIsLocating(false);
         }
     };
 
@@ -143,19 +133,21 @@ export default function SoilAnalysisPage() {
                             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                                 <Button type="button" variant="outline" className="w-full" onClick={handleUseCurrentLocation} disabled={isLocating}>
                                     {isLocating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LocateFixed />}
-                                    {isLocating ? 'Fetching Location...' : 'Refresh Current Location'}
+                                    {isLocating ? 'Fetching Location...' : 'Use Current Location'}
                                 </Button>
-                                 <FormField control={form.control} name="location" render={({ field }) => (
-                                    <FormItem><FormLabel>Location Name</FormLabel><FormControl><Input {...field} placeholder="Location will appear here..." readOnly /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={form.control} name="cropType" render={({ field }) => (
-                                    <FormItem><FormLabel>Crop Type</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
+                                 <fieldset disabled={!geolocation || isLocating} className="space-y-4">
+                                    <FormField control={form.control} name="location" render={({ field }) => (
+                                        <FormItem><FormLabel>Location Name</FormLabel><FormControl><Input {...field} placeholder="Location will appear here..." readOnly /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="cropType" render={({ field }) => (
+                                        <FormItem><FormLabel>Crop Type</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
 
-                                <Button type="submit" className="w-full" disabled={isLoading || isLocating || !geolocation}>
-                                    {(isLoading || isLocating) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    Analyze Soil
-                                </Button>
+                                    <Button type="submit" className="w-full" disabled={isLoading}>
+                                        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                        Analyze Soil
+                                    </Button>
+                                 </fieldset>
                             </form>
                         </Form>
                     </CardContent>
@@ -177,7 +169,7 @@ export default function SoilAnalysisPage() {
                             </div>
                         ) : (
                              <div className="w-full h-64 rounded-lg bg-muted flex items-center justify-center">
-                                {isLocating ? <Loader2 className="h-8 w-8 animate-spin" /> : <p className="text-muted-foreground">Map will appear here</p>}
+                                {isLocating ? <Loader2 className="h-8 w-8 animate-spin" /> : <p className="text-muted-foreground">Click the button to get your location</p>}
                             </div>
                         )}
                         {isLoading ? (
@@ -192,7 +184,7 @@ export default function SoilAnalysisPage() {
                         ) : (
                             <div className="space-y-2 flex-1 flex flex-col items-center justify-center">
                                 <Layers className="h-12 w-12 text-muted-foreground mx-auto" />
-                                <p className="text-muted-foreground">{isLocating ? 'Fetching location to generate analysis...' : 'Your analysis will appear here.'}</p>
+                                <p className="text-muted-foreground">Your analysis will appear here.</p>
                             </div>
                         )}
                     </CardContent>
