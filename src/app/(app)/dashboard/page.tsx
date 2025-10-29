@@ -164,7 +164,6 @@ export default function DashboardPage() {
           }
         },
         (err) => {
-          console.error("Geolocation error", err);
           setError("Could not get location. Please enable location services. Using mock data.");
            setWeather(mockWeather);
           setIsLoading(false);
