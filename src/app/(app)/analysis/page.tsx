@@ -219,6 +219,15 @@ export default function AnalysisPage() {
     return (
         <div className="space-y-6">
             <h1 className="text-3xl font-bold tracking-tight">Leaf Analysis</h1>
+            {hasCameraPermission === false && (
+                <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Camera Access Required</AlertTitle>
+                    <AlertDescription>
+                        Please allow camera access in your browser settings to use this feature.
+                    </AlertDescription>
+                </Alert>
+            )}
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 <Card>
                     <CardHeader>
@@ -229,16 +238,10 @@ export default function AnalysisPage() {
                         <div className="relative w-full aspect-video rounded-lg overflow-hidden border bg-muted flex items-center justify-center">
                             <video ref={videoRef} className={`w-full aspect-video rounded-md ${isCameraActive ? 'block' : 'hidden'}`} autoPlay muted playsInline />
                             <canvas ref={canvasRef} className="hidden" />
-                            {!isCameraActive && hasCameraPermission === false && (
+                            {!isCameraActive && (
                                 <div className="absolute text-center text-muted-foreground p-4">
                                     <Camera className="mx-auto h-12 w-12 mb-2" />
-                                    <p>Camera access denied. Check browser settings.</p>
-                                </div>
-                            )}
-                             {!isCameraActive && hasCameraPermission !== false && (
-                                <div className="absolute text-center text-muted-foreground p-4">
-                                    <Camera className="mx-auto h-12 w-12 mb-2" />
-                                    <p>Activate camera to start scanning.</p>
+                                     <p>Activate camera to start scanning.</p>
                                 </div>
                             )}
                         </div>
@@ -412,9 +415,5 @@ export default function AnalysisPage() {
         </div>
     );
 }
-
-    
-
-    
 
     
