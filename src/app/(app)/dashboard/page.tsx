@@ -178,18 +178,19 @@ export default function DashboardPage() {
           const { latitude, longitude } = position.coords;
           fetchWeather(latitude, longitude);
         },
-        () => {
+        (err) => {
+            console.error("Geolocation error:", err);
             toast({
                 variant: "destructive",
                 title: "Location Error",
-                description: "Could not get your location. Please enable location services.",
+                description: "Could not get your location. Please enable location services in your browser settings.",
             });
         }
       );
     } else {
         toast({
             variant: "destructive",
-            title: "Location Error",
+            title: "Location Not Supported",
             description: "Geolocation is not supported by this browser.",
         });
     }
