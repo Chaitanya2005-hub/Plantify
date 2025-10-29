@@ -138,34 +138,33 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
-  useEffect(() => {
-    const fetchWeather = async (latitude: number, longitude: number) => {
-      try {
-        const weatherData = await getWeatherData(latitude, longitude);
-        setWeather(weatherData);
-      } catch (e) {
-        console.error("Failed to fetch weather data", e);
-        setError("Could not fetch weather data. Using mock data.");
-        setWeather(mockWeather);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  const mockWeather = {
+      temperature: 28,
+      humidity: 60,
+      windSpeed: 5,
+      sunHours: 12,
+      location: mockFieldData.location,
+  };
 
-    const mockWeather = {
-        temperature: 28,
-        humidity: 60,
-        windSpeed: 5,
-        sunHours: 12,
-        location: mockFieldData.location,
-    };
-
-    const handleLocationError = (message: string) => {
-      setError(message);
+  const fetchWeather = async (latitude: number, longitude: number) => {
+    try {
+      const weatherData = await getWeatherData(latitude, longitude);
+      setWeather(weatherData);
+    } catch (e) {
+      console.error("Failed to fetch weather data", e);
+      setError("Could not fetch weather data. Using mock data.");
       setWeather(mockWeather);
+    } finally {
       setIsLoading(false);
     }
+  };
 
+  const handleLocationError = (message: string) => {
+    setError(message);
+    fetchWeather(18.29, 83.4); // Fallback to mock coordinates
+  }
+
+  useEffect(() => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
@@ -173,11 +172,11 @@ export default function DashboardPage() {
           fetchWeather(latitude, longitude);
         },
         () => {
-          handleLocationError("Could not get location. Please enable location services. Using mock data.");
+          handleLocationError("Could not get location. Please enable location services. Using default location.");
         }
       );
     } else {
-      handleLocationError("Geolocation is not supported by this browser. Using mock data.");
+      handleLocationError("Geolocation is not supported by this browser. Using default location.");
     }
   }, []);
 

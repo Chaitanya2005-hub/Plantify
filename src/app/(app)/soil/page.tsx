@@ -29,13 +29,13 @@ export default function SoilAnalysisPage() {
     const [analysis, setAnalysis] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [geolocation, setGeolocation] = useState<Geolocation>(null);
-    const [isLocating, setIsLocating] = useState(false);
+    const [isLocating, setIsLocating] = useState(true); // Start with locating true
     
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
         defaultValues: {
             cropType: mockFieldData.cropType,
-            location: "",
+            location: "Fetching location...",
         },
     });
 
@@ -49,7 +49,7 @@ export default function SoilAnalysisPage() {
             toast({
                 variant: "destructive",
                 title: "Location Required",
-                description: "Please use the 'Use Current Location' button to get your coordinates first.",
+                description: "Could not determine your location. Please refresh and allow location access.",
             });
             return;
         }
@@ -92,6 +92,9 @@ export default function SoilAnalysisPage() {
 
     const handleUseCurrentLocation = () => {
         setIsLocating(true);
+        setGeolocation(null);
+        form.setValue("location", "Fetching location...");
+
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
                 (position) => {
@@ -149,8 +152,8 @@ export default function SoilAnalysisPage() {
                                     <FormItem><FormLabel>Crop Type</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
 
-                                <Button type="submit" className="w-full" disabled={isLoading || !geolocation}>
-                                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                <Button type="submit" className="w-full" disabled={isLoading || isLocating || !geolocation}>
+                                    {(isLoading || isLocating) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                     Analyze Soil
                                 </Button>
                             </form>
@@ -163,7 +166,7 @@ export default function SoilAnalysisPage() {
                     </CardHeader>
                     <CardContent className="flex-1 flex flex-col items-center justify-center text-center p-6 space-y-4">
                         {geolocation ? (
-                            <div className="w-full h-64 rounded-lg overflow-hidden border">
+                             <div className="w-full h-64 rounded-lg overflow-hidden border">
                                <iframe
                                     width="100%"
                                     height="100%"
@@ -189,7 +192,7 @@ export default function SoilAnalysisPage() {
                         ) : (
                             <div className="space-y-2 flex-1 flex flex-col items-center justify-center">
                                 <Layers className="h-12 w-12 text-muted-foreground mx-auto" />
-                                <p className="text-muted-foreground">{geolocation ? 'Your analysis will appear here.' : 'Fetching location to generate analysis...'}</p>
+                                <p className="text-muted-foreground">{isLocating ? 'Fetching location to generate analysis...' : 'Your analysis will appear here.'}</p>
                             </div>
                         )}
                     </CardContent>
