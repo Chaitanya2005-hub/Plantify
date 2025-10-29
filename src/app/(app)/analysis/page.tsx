@@ -215,6 +215,22 @@ export default function AnalysisPage() {
             default: return 'Analyze';
         }
     }
+    
+    const renderPreview = () => {
+        if (analysisType === 'camera' || analysisType === 'normalImage') {
+            return previewUrl ? <Image src={previewUrl} alt="Analysis Preview" width={400} height={225} className="rounded-lg object-cover w-full" /> : null;
+        }
+        if (analysisType === 'hyperspectral') {
+            return file ? (
+                 <div className="p-4 rounded-lg bg-muted border text-left">
+                     <p className="font-semibold text-sm">File for analysis:</p>
+                     <p className="text-xs text-muted-foreground truncate">{file.name}</p>
+                 </div>
+            ) : null;
+        }
+        return null;
+    }
+
 
     return (
         <div className="space-y-6">
@@ -257,7 +273,7 @@ export default function AnalysisPage() {
                                     </Button>
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
-                                    <AlertDialogHeader>
+                                     <AlertDialogHeader>
                                         <AlertDialogTitle>Ready to Scan?</AlertDialogTitle>
                                         <AlertDialogDescription>
                                             This will activate your device's camera. Please position the crop leaf in the frame.
@@ -319,23 +335,15 @@ export default function AnalysisPage() {
                     <CardTitle>Analysis & Recommendation</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-col items-center justify-center text-center p-6 space-y-4 min-h-[300px]">
-                    {analysisState === 'idle' && !previewUrl && !file && (
+                    {analysisState === 'idle' && !previewUrl && (
                         <>
                             <Video className="h-12 w-12 text-muted-foreground" />
                             <p className="text-muted-foreground">Capture or upload an image to start analysis.</p>
                         </>
                     )}
-                    {(previewUrl || file) && analysisState === 'idle' && (
+                    {previewUrl && analysisState === 'idle' && (
                          <div className="w-full max-w-md mx-auto space-y-4">
-                             {previewUrl && (analysisType==='camera' || analysisType === 'normalImage') && <Image src={previewUrl} alt="Preview" width={400} height={225} className="rounded-lg object-cover mx-auto" />}
-                             {file && (
-                                <div className="p-4 rounded-lg bg-muted border text-left">
-                                     <p className="font-semibold text-sm">
-                                         {analysisType === 'hyperspectral' ? 'Hyperspectral file ready for analysis:' : 'Image ready for analysis:'}
-                                     </p>
-                                     <p className="text-xs text-muted-foreground truncate">{file.name}</p>
-                                 </div>
-                             )}
+                            {renderPreview()}
                              <Button onClick={handleAnalyze} disabled={analysisState === 'analyzing' || (!previewUrl)} className="w-full">
                                  {analysisState === 'analyzing' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                  {getAnalysisButtonText()}
@@ -358,18 +366,8 @@ export default function AnalysisPage() {
                     {analysisState === 'complete' && (
                         <div className="grid md:grid-cols-2 gap-8 w-full">
                             <div className="space-y-4">
-                                {previewUrl && (analysisType==='camera' || analysisType === 'normalImage') && (
-                                    <div className="space-y-2">
-                                        <h3 className="font-semibold text-left">Analyzed Image</h3>
-                                        <Image src={previewUrl} alt="Analyzed image" width={400} height={225} className="rounded-lg object-cover w-full" />
-                                    </div>
-                                )}
-                                 {file && (
-                                     <div className="p-4 rounded-lg bg-muted border text-left">
-                                         <p className="font-semibold text-sm">Analyzed File:</p>
-                                         <p className="text-xs text-muted-foreground truncate">{file.name}</p>
-                                     </div>
-                                 )}
+                                <h3 className="font-semibold text-left">Analyzed Input</h3>
+                                {renderPreview()}
                             </div>
                             <div className="w-full text-left space-y-6">
                                 {recommendation && (
@@ -415,3 +413,5 @@ export default function AnalysisPage() {
         </div>
     );
 }
+
+    
