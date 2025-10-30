@@ -185,7 +185,8 @@ export default function AnalysisPage() {
                     name: `${analysisType === 'camera' ? 'Camera' : 'Image'} Scan`,
                     cropType: result.cropType,
                     disease: result.diseaseDetected,
-                    status: determineStatus(result.diseaseDetected)
+                    status: determineStatus(result.diseaseDetected),
+                    imageUrl: previewUrl
                 });
 
             } catch (e) {
@@ -205,7 +206,8 @@ export default function AnalysisPage() {
                     name: `Hyperspectral: ${file.name}`,
                     cropType: 'Unknown',
                     disease: "See Report",
-                    status: 'At Risk'
+                    status: 'At Risk',
+                    imageUrl: '/file-icon.svg'
                 });
             } catch (e) {
                 console.error(e);
@@ -243,8 +245,8 @@ export default function AnalysisPage() {
              return null;
         }
         // Fallback for when analysis is complete
-        if (recommendation) {
-            return imagePreview;
+        if (recommendation && previewUrl) {
+            return <Image src={previewUrl} alt="Analysis Preview" width={400} height={225} className="rounded-lg object-cover w-full" />;
         }
         if (hyperspectralAnalysis && file) {
             return (
@@ -458,5 +460,3 @@ export default function AnalysisPage() {
         </div>
     );
 }
-
-    

@@ -1,4 +1,5 @@
 
+
 export type Checkup = {
   id: string;
   name: string;
@@ -6,6 +7,7 @@ export type Checkup = {
   cropType: string;
   disease: string;
   status: 'Healthy' | 'At Risk' | 'Diseased';
+  imageUrl?: string;
 };
 
 export type TrendData = {
