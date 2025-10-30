@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, ScanLine, FileText, History, Bot, Layers, User, Briefcase } from "lucide-react";
+import { Home, ScanLine, FileText, History, Bot, Layers, User, Briefcase, TrendingUp } from "lucide-react";
 import { Toaster } from "@/components/ui/toaster";
 
 import {
@@ -27,6 +27,7 @@ const navItems = [
   { href: "/reports", label: "Risk Reports", icon: FileText },
   { href: "/history", label: "Checkup History", icon: History },
   { href: "/recommendation", label: "Crop Recommendation", icon: Briefcase },
+  { href: "/yield-prediction", label: "Yield Prediction", icon: TrendingUp },
   { href: "/assistant", label: "AI Assistant", icon: Bot },
   { href: "/account", label: "My Account", icon: User },
 ];
@@ -53,7 +54,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton
                   asChild
-                  isActive={pathname === item.href}
+                  isActive={pathname.startsWith(item.href)}
                   className="w-full"
                 >
                   <Link href={item.href}>

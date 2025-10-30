@@ -11,3 +11,4 @@ import '@/ai/flows/analyze-hyperspectral-image-flow.ts';
 import '@/ai/flows/text-to-speech-flow.ts';
 import '@/ai/flows/assistant-flow.ts';
 import '@/ai/flows/get-crop-recommendation-flow.ts';
+import '@/ai/flows/predict-yield-flow.ts';
