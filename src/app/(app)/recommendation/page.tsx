@@ -4,10 +4,11 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Layers, Loader2, LocateFixed, Briefcase, Sparkles } from "lucide-react";
+import { Layers, Loader2, LocateFixed, Briefcase, Sparkles, Shield, Bug } from "lucide-react";
 import { getCropRecommendation } from "@/ai/flows/get-crop-recommendation-flow";
 import { useToast } from "@/hooks/use-toast";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Separator } from "@/components/ui/separator";
 
 type Geolocation = {
     latitude: number;
@@ -18,6 +19,8 @@ type Recommendation = {
     name: string;
     reason: string;
     estimatedYield: string;
+    potentialDiseases: string;
+    recommendedPesticides: string;
 };
 
 export default function RecommendationPage() {
@@ -155,7 +158,7 @@ export default function RecommendationPage() {
                                                 {rec.name}
                                             </div>
                                         </AccordionTrigger>
-                                        <AccordionContent className="space-y-4 pt-2">
+                                        <AccordionContent className="space-y-4 pt-2 text-sm">
                                             <div>
                                                 <h4 className="font-semibold">Reasoning</h4>
                                                 <p className="text-muted-foreground">{rec.reason}</p>
@@ -163,6 +166,17 @@ export default function RecommendationPage() {
                                             <div>
                                                 <h4 className="font-semibold">Estimated Yield</h4>
                                                 <p className="text-muted-foreground">{rec.estimatedYield}</p>
+                                            </div>
+                                            <Separator />
+                                            <div className="p-3 rounded-md bg-accent/10 border border-accent/20 space-y-4">
+                                                <div>
+                                                    <h4 className="font-semibold flex items-center gap-2"><Bug className="text-accent"/> Potential Diseases & Pests</h4>
+                                                    <p className="text-muted-foreground">{rec.potentialDiseases}</p>
+                                                </div>
+                                                <div>
+                                                    <h4 className="font-semibold flex items-center gap-2"><Shield className="text-accent"/> Recommended Treatments</h4>
+                                                    <p className="text-muted-foreground">{rec.recommendedPesticides}</p>
+                                                </div>
                                             </div>
                                         </AccordionContent>
                                     </AccordionItem>
