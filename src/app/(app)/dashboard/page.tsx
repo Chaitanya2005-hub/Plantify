@@ -79,7 +79,7 @@ function ActiveRisksSummary({ weather }: { weather: WeatherData | null }) {
         
         try {
           const result = await aiCropHealthIssues({
-            cropType: mockFieldData.cropType, // We can make this dynamic later
+            cropType: mockFieldData.cropType, // This can be made dynamic later
             fieldConditions: `Current temperature is ${weather.temperature}°C with ${weather.humidity}% humidity.`,
             leafAnalysisResults: lastDisease ? `Recent analysis showed ${lastDisease.disease}.` : 'No recent diseases detected.',
             historicalData: 'Historical data is not available yet.',
@@ -112,14 +112,18 @@ function ActiveRisksSummary({ weather }: { weather: WeatherData | null }) {
 
 async function getWeatherData(latitude: number, longitude: number): Promise<WeatherData> {
     const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=sunshine_duration&timezone=auto`);
+    if (!response.ok) {
+        throw new Error('Failed to fetch weather data');
+    }
     const data = await response.json();
     
-    // Reverse geocode to get a location name
     let locationName = `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
     try {
         const geoResponse = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
-        const geoData = await geoResponse.json();
-        locationName = geoData.address.city || geoData.address.town || geoData.address.village || geoData.display_name;
+        if (geoResponse.ok) {
+            const geoData = await geoResponse.json();
+            locationName = geoData.address.city || geoData.address.town || geoData.address.village || geoData.display_name;
+        }
     } catch (e) {
         console.error("Reverse geocoding failed", e);
     }
@@ -133,22 +137,16 @@ async function getWeatherData(latitude: number, longitude: number): Promise<Weat
     };
 }
 
-
 export default function DashboardPage() {
   const { toast } = useToast();
   const [weather, setWeather] = useState<WeatherData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  
-  const mockWeather = {
-      temperature: 28,
-      humidity: 60,
-      windSpeed: 5,
-      sunHours: 12,
-      location: mockFieldData.location,
-  };
+  const [isWeatherLoading, setIsWeatherLoading] = useState(true);
+  const [locationStatus, setLocationStatus] = useState<'idle' | 'locating' | 'success' | 'error'>('idle');
+
+  const defaultCoords = { latitude: 18.29, longitude: 83.4 };
 
   const fetchWeather = async (latitude: number, longitude: number) => {
-    setIsLoading(true);
+    setIsWeatherLoading(true);
     try {
       const weatherData = await getWeatherData(latitude, longitude);
       setWeather(weatherData);
@@ -157,44 +155,53 @@ export default function DashboardPage() {
       toast({
         variant: "destructive",
         title: "Weather Error",
-        description: "Could not fetch weather data. Using mock data.",
+        description: "Could not fetch live weather data.",
       });
-      setWeather(mockWeather);
+      // Fallback to default weather if API fails
+      if (!weather) { 
+        fetchWeather(defaultCoords.latitude, defaultCoords.longitude);
+      }
     } finally {
-      setIsLoading(false);
+      setIsWeatherLoading(false);
     }
   };
 
-  useEffect(() => {
-    // Fetch with default location on initial load
-    fetchWeather(18.29, 83.4); 
-  }, []);
-
-  const handleRefreshLocation = () => {
-    if (navigator.geolocation) {
-        toast({ title: "Fetching your location..." });
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const { latitude, longitude } = position.coords;
-          fetchWeather(latitude, longitude);
-        },
-        (err) => {
-            console.error("Geolocation error:", err);
-            toast({
-                variant: "destructive",
-                title: "Location Error",
-                description: "Could not get your location. Please enable location services in your browser settings.",
-            });
-        }
-      );
-    } else {
-        toast({
-            variant: "destructive",
-            title: "Location Not Supported",
-            description: "Geolocation is not supported by this browser.",
-        });
+  const handleGetCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      toast({
+        variant: "destructive",
+        title: "Location Not Supported",
+        description: "Geolocation is not supported by this browser.",
+      });
+      setLocationStatus('error');
+      return;
     }
-  }
+    
+    setLocationStatus('locating');
+    toast({ title: "Fetching your location..." });
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        fetchWeather(latitude, longitude);
+        setLocationStatus('success');
+      },
+      (err) => {
+        console.error("Geolocation error:", err);
+        toast({
+          variant: "destructive",
+          title: "Location Error",
+          description: "Could not get your location. Please enable location services. Falling back to default.",
+        });
+        setLocationStatus('error');
+        fetchWeather(defaultCoords.latitude, defaultCoords.longitude);
+      }
+    );
+  };
+
+  useEffect(() => {
+    handleGetCurrentLocation();
+  }, []);
 
   const renderWeatherCard = (title: string, value: string, subtext: string, icon: React.ReactNode, action?: React.ReactNode) => (
      <Card>
@@ -203,7 +210,7 @@ export default function DashboardPage() {
             {icon}
         </CardHeader>
         <CardContent>
-            {isLoading ? (
+            {isWeatherLoading ? (
                 <Loader2 className="h-6 w-6 animate-spin" />
             ) : (
                 <>
@@ -227,8 +234,8 @@ export default function DashboardPage() {
             `${weather?.temperature ?? '...'}°C`, 
             `in ${weather?.location ?? '...'}`, 
             <Thermometer className="h-4 w-4 text-muted-foreground" />,
-            <Button variant="ghost" size="icon" className="h-6 w-6 -mr-2" onClick={handleRefreshLocation}>
-                <RefreshCw className="h-3 w-3" />
+            <Button variant="ghost" size="icon" className="h-6 w-6 -mr-2" onClick={handleGetCurrentLocation} disabled={locationStatus === 'locating'}>
+                {locationStatus === 'locating' ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
             </Button>
         )}
         {renderWeatherCard("Soil Moisture", `${weather?.humidity ?? '...'}%`, "Current humidity", <Droplets className="h-4 w-4 text-muted-foreground" />)}
