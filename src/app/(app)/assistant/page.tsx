@@ -26,6 +26,7 @@ const supportedLanguages = [
     { code: 'en-IN', name: 'English (India)' },
     { code: 'hi-IN', name: 'Hindi' },
     { code: 'te-IN', name: 'Telugu' },
+    { code: 'ml-IN', name: 'Malayalam' },
     { code: 'es-ES', name: 'Spanish' },
     { code: 'fr-FR', name: 'French' },
     { code: 'de-DE', name: 'German' },
@@ -145,7 +146,7 @@ export default function AssistantPage() {
     <div className="flex h-[calc(100vh-8rem)] flex-col">
       <Card className="flex-1 flex flex-col">
         <CardHeader className="flex flex-row justify-between items-center">
-          <CardTitle className="flex items-center gap-2"><Bot /> AI Assistant</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Bot /> AI Advisory</CardTitle>
           <div className="flex items-center gap-2">
             <Languages className="w-5 h-5 text-muted-foreground"/>
             <Select value={language} onValueChange={setLanguage}>
@@ -164,8 +165,8 @@ export default function AssistantPage() {
           {messages.length === 0 && (
             <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
                 <Mic className="w-16 h-16 mb-4"/>
-                <p>Click the microphone or type below to ask me anything about your farm data.</p>
-                <p className="text-sm mt-4">Examples: "What was my last checkup result?" or "What's the soil moisture?"</p>
+                <p>Click the microphone or type below to ask me anything about your farm.</p>
+                <p className="text-sm mt-4">Examples: "What was my last checkup result?" or "Which pesticide for leaf spot?"</p>
             </div>
           )}
           {messages.map((msg, index) => (
