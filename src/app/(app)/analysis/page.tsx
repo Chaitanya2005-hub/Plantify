@@ -11,10 +11,11 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { AlertCircle, Bot, CheckCircle, FileUp, Loader2, Camera, Video, Image as ImageIcon } from "lucide-react";
 import { provideCustomizedPesticideRecommendation } from "@/ai/flows/provide-customized-pesticide-recommendation";
 import { analyzeHyperspectralImage } from "@/ai/flows/analyze-hyperspectral-image";
-import { mockFieldData } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import { useHistory } from "@/hooks/use-history";
 import type { Checkup } from "@/types";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 
 type AnalysisState = 'idle' | 'analyzing' | 'complete' | 'error';
 type AnalysisType = 'camera' | 'normalImage' | 'hyperspectral' | null;
@@ -42,6 +43,8 @@ export default function AnalysisPage() {
     const [isCameraActive, setIsCameraActive] = useState(false);
     const [analysisType, setAnalysisType] = useState<AnalysisType>(null);
     const [file, setFile] = useState<File | null>(null);
+    const [soilType, setSoilType] = useState<string>("");
+
 
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -114,6 +117,7 @@ export default function AnalysisPage() {
         setError(null);
         setAnalysisType(null);
         setFile(null);
+        setSoilType("");
         if (normalImageInputRef.current) normalImageInputRef.current.value = "";
         if (hyperspectralInputRef.current) hyperspectralInputRef.current.value = "";
     }
@@ -155,7 +159,14 @@ export default function AnalysisPage() {
     }
 
     const handleAnalyze = async () => {
-        if (!previewUrl && !file) return;
+        if ((!previewUrl && !file) || (analysisType !== 'hyperspectral' && !soilType)) {
+             toast({
+                variant: "destructive",
+                title: "Missing Information",
+                description: "Please select a soil type before starting the analysis.",
+            });
+            return;
+        }
         
         setAnalysisState('analyzing');
         setError(null);
@@ -166,9 +177,7 @@ export default function AnalysisPage() {
             try {
                 const result = await provideCustomizedPesticideRecommendation({
                     imageData: previewUrl,
-                    plantType: mockFieldData.cropType,
-                    soilType: "Loam",
-                    location: mockFieldData.location,
+                    soilType: soilType
                 });
                 setRecommendation(result);
                 setAnalysisState('complete');
@@ -217,17 +226,35 @@ export default function AnalysisPage() {
     }
     
     const renderPreview = () => {
+        const imagePreview = previewUrl ? <Image src={previewUrl} alt="Analysis Preview" width={400} height={225} className="rounded-lg object-cover w-full" /> : null;
+        
         if (analysisType === 'camera' || analysisType === 'normalImage') {
-            return previewUrl ? <Image src={previewUrl} alt="Analysis Preview" width={400} height={225} className="rounded-lg object-cover w-full" /> : null;
+            return imagePreview;
         }
         if (analysisType === 'hyperspectral') {
-            return file ? (
+             if (file) {
+                 return (
+                     <div className="p-4 rounded-lg bg-muted border text-left">
+                         <p className="font-semibold text-sm">File for analysis:</p>
+                         <p className="text-xs text-muted-foreground truncate">{file.name}</p>
+                     </div>
+                 );
+             }
+             return null;
+        }
+        // Fallback for when analysis is complete
+        if (recommendation) {
+            return imagePreview;
+        }
+        if (hyperspectralAnalysis && file) {
+            return (
                  <div className="p-4 rounded-lg bg-muted border text-left">
-                     <p className="font-semibold text-sm">File for analysis:</p>
+                     <p className="font-semibold text-sm">Analyzed file:</p>
                      <p className="text-xs text-muted-foreground truncate">{file.name}</p>
                  </div>
-            ) : null;
+            )
         }
+
         return null;
     }
 
@@ -240,7 +267,7 @@ export default function AnalysisPage() {
                     <AlertCircle className="h-4 w-4" />
                     <AlertTitle>Camera Access Required</AlertTitle>
                     <AlertDescription>
-                        Please allow camera access in your browser settings to use this feature.
+                        To use the camera scanning feature, please allow camera access in your browser's settings for this site.
                     </AlertDescription>
                 </Alert>
             )}
@@ -252,7 +279,7 @@ export default function AnalysisPage() {
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div className="relative w-full aspect-video rounded-lg overflow-hidden border bg-muted flex items-center justify-center">
-                            <video ref={videoRef} className={`w-full aspect-video rounded-md ${isCameraActive ? 'block' : 'hidden'}`} autoPlay muted playsInline />
+                            <video ref={videoRef} className={`w-full h-full object-cover ${isCameraActive ? 'block' : 'hidden'}`} autoPlay muted playsInline />
                             <canvas ref={canvasRef} className="hidden" />
                             {!isCameraActive && (
                                 <div className="absolute text-center text-muted-foreground p-4">
@@ -276,7 +303,7 @@ export default function AnalysisPage() {
                                      <AlertDialogHeader>
                                         <AlertDialogTitle>Ready to Scan?</AlertDialogTitle>
                                         <AlertDialogDescription>
-                                            This will activate your device's camera. Please position the crop leaf in the frame.
+                                            This will request permission to activate your device's camera. Please position the crop leaf in the frame.
                                         </AlertDialogDescription>
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
@@ -344,6 +371,24 @@ export default function AnalysisPage() {
                     {previewUrl && analysisState === 'idle' && (
                          <div className="w-full max-w-md mx-auto space-y-4">
                             {renderPreview()}
+                            {analysisType !== 'hyperspectral' && (
+                                <div className="grid w-full items-center gap-1.5">
+                                    <Label htmlFor="soil-type">Soil Type</Label>
+                                    <Select onValueChange={setSoilType} value={soilType}>
+                                        <SelectTrigger id="soil-type">
+                                            <SelectValue placeholder="Select soil type..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="Sandy">Sandy</SelectItem>
+                                            <SelectItem value="Clay">Clay</SelectItem>
+                                            <SelectItem value="Silt">Silt</SelectItem>
+                                            <SelectItem value="Loam">Loam</SelectItem>
+                                            <SelectItem value="Peat">Peat</SelectItem>
+                                            <SelectItem value="Chalky">Chalky</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            )}
                              <Button onClick={handleAnalyze} disabled={analysisState === 'analyzing' || (!previewUrl)} className="w-full">
                                  {analysisState === 'analyzing' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                  {getAnalysisButtonText()}
