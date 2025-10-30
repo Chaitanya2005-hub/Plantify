@@ -1,3 +1,4 @@
+
 export type Checkup = {
   id: string;
   name: string;
@@ -20,6 +21,7 @@ export type WeatherData = {
   humidity: number;
   sunHours: number;
   location: string;
+  isDay: boolean;
 };
 
 declare global {
@@ -28,3 +30,5 @@ declare global {
         webkitSpeechRecognition: any;
     }
 }
+
+    

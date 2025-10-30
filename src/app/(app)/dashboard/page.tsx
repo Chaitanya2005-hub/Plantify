@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { summarizeDashboardInsights } from "@/ai/flows/summarize-dashboard-insights";
 import { aiCropHealthIssues } from "@/ai/flows/ai-crop-health-issues";
-import { mockFieldData, history as mockHistory } from "@/lib/data";
-import { Thermometer, Droplets, Wind, Sun, AlertTriangle, Bot, Loader2, RefreshCw } from "lucide-react";
+import { mockFieldData } from "@/lib/data";
+import { Thermometer, Droplets, Wind, Sun, AlertTriangle, Bot, Loader2, RefreshCw, Moon } from "lucide-react";
 import { HealthTrendChart } from "@/components/health-trend-chart";
 import type { WeatherData } from "@/types";
 import { useHistory } from "@/hooks/use-history";
@@ -111,7 +111,7 @@ function ActiveRisksSummary({ weather }: { weather: WeatherData | null }) {
 }
 
 async function getWeatherData(latitude: number, longitude: number): Promise<WeatherData> {
-    const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=sunshine_duration&timezone=auto`);
+    const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,is_day&daily=sunshine_duration&timezone=auto`);
     if (!response.ok) {
         throw new Error('Failed to fetch weather data');
     }
@@ -134,6 +134,7 @@ async function getWeatherData(latitude: number, longitude: number): Promise<Weat
         humidity: data.current.relative_humidity_2m,
         sunHours: Math.round(data.daily.sunshine_duration[0] / 3600),
         location: locationName,
+        isDay: data.current.is_day === 1,
     };
 }
 
@@ -141,7 +142,7 @@ export default function DashboardPage() {
   const { toast } = useToast();
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const defaultCoords = { latitude: 18.29, longitude: 83.4 }; // Vizianagaram
+  const [coords, setCoords] = useState({ latitude: 18.29, longitude: 83.4 }); // Vizianagaram
 
   const fetchWeather = async (latitude: number, longitude: number) => {
     setIsLoading(true);
@@ -153,11 +154,16 @@ export default function DashboardPage() {
       toast({
         variant: "destructive",
         title: "Weather Error",
-        description: "Could not fetch live weather data. Displaying default.",
+        description: "Could not fetch live weather data.",
       });
-      // Fallback to default weather if API fails
-      if (!weather) { 
-        getWeatherData(defaultCoords.latitude, defaultCoords.longitude).then(setWeather);
+      // Fallback to last known weather or mock
+      if (!weather) {
+          try {
+            const defaultWeather = await getWeatherData(coords.latitude, coords.longitude);
+            setWeather(defaultWeather);
+          } catch (fallbackError) {
+             console.error("Failed to fetch default weather data", fallbackError);
+          }
       }
     } finally {
       setIsLoading(false);
@@ -175,47 +181,50 @@ export default function DashboardPage() {
     }
     
     toast({ title: "Fetching your location..." });
+    setIsLoading(true);
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
-        fetchWeather(latitude, longitude);
+        setCoords({latitude, longitude});
       },
       (err) => {
+        console.error("Geolocation error:", err.message);
         toast({
           variant: "destructive",
           title: "Location Error",
-          description: "Could not get your location. Please enable location services. Showing default location.",
+          description: "Could not get your location. Showing default.",
         });
-        fetchWeather(defaultCoords.latitude, defaultCoords.longitude);
+        // Keep the default coords
+        fetchWeather(coords.latitude, coords.longitude);
       }
     );
   };
-
+  
   useEffect(() => {
-    // Initially load weather for the default location
-    fetchWeather(defaultCoords.latitude, defaultCoords.longitude);
-  }, []);
+    fetchWeather(coords.latitude, coords.longitude);
+  }, [coords]);
+
 
   const renderWeatherCard = (title: string, value: string, subtext: string, icon: React.ReactNode, action?: React.ReactNode) => (
-     <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{title}</CardTitle>
-            {icon}
-        </CardHeader>
-        <CardContent>
-            {isLoading ? (
-                <Loader2 className="h-6 w-6 animate-spin" />
-            ) : (
-                <>
-                <div className="text-2xl font-bold">{value}</div>
-                <div className="flex justify-between items-center">
-                    <p className="text-xs text-muted-foreground">{subtext}</p>
-                    {action}
-                </div>
-                </>
-            )}
-        </CardContent>
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium">{title}</CardTitle>
+        {icon}
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <Loader2 className="h-6 w-6 animate-spin" />
+        ) : (
+          <>
+            <div className="text-2xl font-bold">{value}</div>
+            <div className="flex justify-between items-center">
+              <p className="text-xs text-muted-foreground">{subtext}</p>
+              {action}
+            </div>
+          </>
+        )}
+      </CardContent>
     </Card>
   );
 
@@ -234,7 +243,12 @@ export default function DashboardPage() {
         )}
         {renderWeatherCard("Soil Moisture", `${weather?.humidity ?? '...'}%`, "Current humidity", <Droplets className="h-4 w-4 text-muted-foreground" />)}
         {renderWeatherCard("Wind Speed", `${weather?.windSpeed ?? '...'} km/h`, "Current wind", <Wind className="h-4 w-4 text-muted-foreground" />)}
-        {renderWeatherCard("Sunlight", `${weather?.sunHours ?? '...'}h`, "of daily sunlight", <Sun className="h-4 w-4 text-muted-foreground" />)}
+        
+        {weather?.isDay ? (
+            renderWeatherCard("Sunlight", `${weather?.sunHours ?? '...'}h`, "of daily sunlight", <Sun className="h-4 w-4 text-muted-foreground" />)
+        ) : (
+            renderWeatherCard("Night", "Night", "Currently dark", <Moon className="h-4 w-4 text-muted-foreground" />)
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -262,3 +276,5 @@ export default function DashboardPage() {
     </div>
   );
 }
+
+    
