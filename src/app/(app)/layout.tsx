@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, ScanLine, FileText, History, Bot, Layers, User } from "lucide-react";
+import { Home, ScanLine, FileText, History, Bot, Layers, User, Briefcase } from "lucide-react";
 import { Toaster } from "@/components/ui/toaster";
 
 import {
@@ -26,6 +26,7 @@ const navItems = [
   { href: "/soil", label: "Soil Analysis", icon: Layers },
   { href: "/reports", label: "Risk Reports", icon: FileText },
   { href: "/history", label: "Checkup History", icon: History },
+  { href: "/recommendation", label: "Crop Recommendation", icon: Briefcase },
   { href: "/assistant", label: "AI Assistant", icon: Bot },
   { href: "/account", label: "My Account", icon: User },
 ];
