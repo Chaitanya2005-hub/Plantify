@@ -1,5 +1,3 @@
-// This file is machine-generated - edit at your own risk.
-
 'use server';
 
 /**
@@ -35,15 +33,14 @@ const prompt = ai.definePrompt({
   name: 'aiCropHealthIssuesPrompt',
   input: {schema: AiCropHealthIssuesInputSchema},
   output: {schema: AiCropHealthIssuesOutputSchema},
-  prompt: `You are an expert agricultural advisor. You will generate a summary of the issues with the crop's health based on the provided data.
+  prompt: `You are an expert agricultural advisor. Generate a concise summary of the primary active risk to the crop's health based on the provided data. Focus on the most immediate threat.
 
 Crop Type: {{{cropType}}}
 Field Conditions: {{{fieldConditions}}}
 Leaf Analysis Results: {{{leafAnalysisResults}}}
-Historical Data: {{{historicalData}}}
 Location: {{{location}}}
 
-Provide a concise summary of the issues with the crop's health.`,
+Provide a single, concise sentence summarizing the main issue.`,
 });
 
 const aiCropHealthIssuesFlow = ai.defineFlow(
