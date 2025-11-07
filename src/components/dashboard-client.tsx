@@ -2,7 +2,8 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import React from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Thermometer, Droplets, Wind, Sun, Loader2, RefreshCw, Moon } from "lucide-react";
@@ -45,7 +46,16 @@ export function DashboardClient({ weatherPromise }: { weatherPromise: Promise<We
     const { toast } = useToast();
     const router = useRouter();
     const pathname = usePathname();
+    const searchParams = useSearchParams();
     const [isLocating, setIsLocating] = useState(false);
+    
+    // Check if lat/lon are not in search params to trigger initial location fetch
+    useEffect(() => {
+        if (!searchParams.has('lat') && !searchParams.has('lon')) {
+            handleGetCurrentLocation();
+        }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [searchParams]);
 
     const handleGetCurrentLocation = () => {
         if (!navigator.geolocation) {
@@ -71,7 +81,7 @@ export function DashboardClient({ weatherPromise }: { weatherPromise: Promise<We
                 toast({
                     variant: "destructive",
                     title: "Location Error",
-                    description: "Could not get your location.",
+                    description: "Could not get your location. Falling back to default.",
                 });
                 setIsLocating(false);
             }

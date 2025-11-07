@@ -6,11 +6,12 @@ import Link from "next/link";
 import { summarizeDashboardInsights } from "@/ai/flows/summarize-dashboard-insights";
 import { aiCropHealthIssues } from "@/ai/flows/ai-crop-health-issues";
 import { mockFieldData } from "@/lib/data";
-import { Thermometer, Droplets, Wind, Sun, AlertTriangle, Bot, Loader2, RefreshCw, Moon } from "lucide-react";
+import { AlertTriangle, Bot, Loader2 } from "lucide-react";
 import { HealthTrendChart } from "@/components/health-trend-chart";
 import type { WeatherData } from "@/types";
 import { history as checkupHistory } from "@/lib/data"; // In a real app, this would be a database call.
 import { DashboardClient } from "@/components/dashboard-client";
+import React from 'react';
 
 function DashboardSummary({ weatherPromise }: { weatherPromise: Promise<WeatherData | null> }) {
   const weather = React.use(weatherPromise);
@@ -68,7 +69,7 @@ function ActiveRisksSummary({ weatherPromise }: { weatherPromise: Promise<Weathe
 
 async function getWeatherData(latitude: number, longitude: number): Promise<WeatherData | null> {
     try {
-        const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,is_day&daily=sunshine_duration&timezone=auto`, { cache: 'no-store' });
+        const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,is_day&daily=sunshine_duration&timezone=auto`, { next: { revalidate: 3600 } });
         if (!response.ok) {
             console.error('Failed to fetch weather data, status:', response.status);
             return null;
@@ -105,7 +106,7 @@ export default function DashboardPage({
 }: {
   searchParams: { [key: string]: string | string[] | undefined };
 }) {
-  const lat = searchParams.lat ? Number(searchParams.lat) : 18.29; // Vizianagaram
+  const lat = searchParams.lat ? Number(searchParams.lat) : 18.29; // Default to Vizianagaram
   const lon = searchParams.lon ? Number(searchParams.lon) : 83.4;
   const weatherPromise = getWeatherData(lat, lon);
 
