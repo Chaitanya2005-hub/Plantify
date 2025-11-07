@@ -89,15 +89,10 @@ export default function ReportsPage() {
             const canvasHeight = canvas.height;
             const ratio = canvasWidth / canvasHeight;
             const width = pdfWidth;
-            const height = width / ratio;
-            
+            let height = width / ratio;
+
             let position = 0;
-            if (height > pdfHeight) {
-                 // This is a simplified approach. For very long content, a multi-page solution would be needed.
-                 pdf.addImage(imgData, 'PNG', 0, 0, width, height);
-            } else {
-                pdf.addImage(imgData, 'PNG', 0, 0, width, height);
-            }
+            pdf.addImage(imgData, 'PNG', 0, position, width, height);
             
             pdf.save(`CropWise_Risk_Report_${new Date().toISOString()}.pdf`);
         });
