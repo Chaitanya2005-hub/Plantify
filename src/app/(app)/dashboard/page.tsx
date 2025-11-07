@@ -101,13 +101,14 @@ async function getWeatherData(latitude: number, longitude: number): Promise<Weat
     }
 }
 
-export default function DashboardPage({
+export default async function DashboardPage({
   searchParams,
 }: {
   searchParams: { [key: string]: string | string[] | undefined };
 }) {
-  const lat = searchParams.lat ? Number(searchParams.lat) : 18.29; // Default to Vizianagaram
-  const lon = searchParams.lon ? Number(searchParams.lon) : 83.4;
+  const awaitedSearchParams = await searchParams;
+  const lat = awaitedSearchParams.lat ? Number(awaitedSearchParams.lat) : 18.29; // Default to Vizianagaram
+  const lon = awaitedSearchParams.lon ? Number(awaitedSearchParams.lon) : 83.4;
   const weatherPromise = getWeatherData(lat, lon);
 
   return (
