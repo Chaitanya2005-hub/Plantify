@@ -14,10 +14,7 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GenerateRiskAssessmentReportInputSchema = z.object({
-  cropType: z.string().describe('The type of crop being assessed.'),
-  fieldConditions: z.string().describe('A description of the current field conditions, including soil health, temperature, and water levels.'),
-  leafAnalysisResults: z.string().describe('Results from the leaf analysis, including any diseases or pests detected.'),
-  historicalData: z.string().describe('Historical data on crop health and soil conditions for the field.'),
+  imageData: z.string().describe("A photo of a plant leaf, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
   location: z.string().describe('The geographical location of the field.'),
 });
 export type GenerateRiskAssessmentReportInput = z.infer<typeof GenerateRiskAssessmentReportInputSchema>;
@@ -35,16 +32,20 @@ const prompt = ai.definePrompt({
   name: 'generateRiskAssessmentReportPrompt',
   input: {schema: GenerateRiskAssessmentReportInputSchema},
   output: {schema: GenerateRiskAssessmentReportOutputSchema},
-  prompt: `You are an expert agricultural advisor. You will generate a report summarizing potential risks to crops and recommended actions based on the provided data. The report should include specific issues detected (e.g., nutrient deficiencies, pest infestations), severity levels (e.g., low, medium, high), and recommended actions to address these issues.
+  prompt: `You are an expert agricultural advisor. You will generate a report summarizing potential risks to crops and recommended actions based on the provided image and location. From the image, identify the crop type and any visible diseases or stress. From the location, infer likely environmental conditions (weather, soil type).
 
-Crop Type: {{{cropType}}}
-Field Conditions: {{{fieldConditions}}}
-Leaf Analysis Results: {{{leafAnalysisResults}}}
-Historical Data: {{{historicalData}}}
+Combine these observations to generate a comprehensive risk assessment report. The report must include:
+1.  **Identified Crop Type**: What crop is in the image.
+2.  **Visible Issues**: Any diseases, pests, or stress signs visible in the image.
+3.  **Inferred Environmental Risks**: Potential risks based on the location (e.g., high humidity leading to fungal risk, common local pests).
+4.  **Severity Levels**: Assign a severity level (Low, Medium, High) to each identified risk.
+5.  **Recommended Actions**: Concrete steps the farmer should take to mitigate these risks.
+
+Image: {{media url=imageData}}
 Location: {{{location}}}
 
-Generate a comprehensive risk assessment report, including potential risks, specific issues detected, severity levels, recommended actions, and relevant insights.`,}
-);
+Generate a comprehensive risk assessment report.`,
+});
 
 const generateRiskAssessmentReportFlow = ai.defineFlow(
   {

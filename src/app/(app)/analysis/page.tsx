@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { AlertCircle, Bot, CheckCircle, FileUp, Loader2, Camera, Video, Image as ImageIcon } from "lucide-react";
+import { AlertCircle, Bot, CheckCircle, FileUp, Loader2, Camera, Video, Image as ImageIcon, Download } from "lucide-react";
 import { provideCustomizedPesticideRecommendation } from "@/ai/flows/provide-customized-pesticide-recommendation";
 import { analyzeHyperspectralImage } from "@/ai/flows/analyze-hyperspectral-image";
 import { useToast } from "@/hooks/use-toast";
@@ -16,6 +16,8 @@ import { useHistory } from "@/hooks/use-history";
 import type { Checkup } from "@/types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
 
 type AnalysisState = 'idle' | 'analyzing' | 'complete' | 'error';
 type AnalysisType = 'camera' | 'normalImage' | 'hyperspectral' | null;
@@ -44,12 +46,14 @@ export default function AnalysisPage() {
     const [analysisType, setAnalysisType] = useState<AnalysisType>(null);
     const [file, setFile] = useState<File | null>(null);
     const [soilType, setSoilType] = useState<string>("");
+    const [reportTimestamp, setReportTimestamp] = useState<string>('');
 
 
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const normalImageInputRef = useRef<HTMLInputElement>(null);
     const hyperspectralInputRef = useRef<HTMLInputElement>(null);
+    const reportRef = useRef<HTMLDivElement>(null);
 
     const stopCamera = () => {
         if (videoRef.current && videoRef.current.srcObject) {
@@ -159,17 +163,18 @@ export default function AnalysisPage() {
     }
 
     const handleAnalyze = async () => {
-        if ((!previewUrl && !file) || (analysisType !== 'hyperspectral' && !soilType)) {
+        if (!previewUrl || (analysisType !== 'hyperspectral' && !soilType)) {
              toast({
                 variant: "destructive",
                 title: "Missing Information",
-                description: "Please select a soil type before starting the analysis.",
+                description: "Please capture/upload an image and select a soil type before starting the analysis.",
             });
             return;
         }
         
         setAnalysisState('analyzing');
         setError(null);
+        setReportTimestamp(new Date().toLocaleString());
         
         if (!previewUrl) return;
 
@@ -177,7 +182,9 @@ export default function AnalysisPage() {
             try {
                 const result = await provideCustomizedPesticideRecommendation({
                     imageData: previewUrl,
-                    soilType: soilType
+                    plantType: 'Unknown',
+                    soilType: soilType,
+                    location: 'Unknown'
                 });
                 setRecommendation(result);
                 setAnalysisState('complete');
@@ -215,6 +222,30 @@ export default function AnalysisPage() {
                 setAnalysisState('error');
             }
         }
+    };
+
+    const handleDownloadPdf = () => {
+        const input = reportRef.current;
+        if (!input) return;
+
+        const timestampEl = input.querySelector('[data-pdf-timestamp]') as HTMLElement | null;
+        if (timestampEl) timestampEl.style.display = 'block';
+
+        html2canvas(input, { scale: 2, useCORS: true }).then(canvas => {
+            if (timestampEl) timestampEl.style.display = 'none';
+
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF('p', 'px', 'a4');
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const canvasWidth = canvas.width;
+            const canvasHeight = canvas.height;
+            const ratio = canvasHeight / canvasWidth;
+            const pdfHeight = pdfWidth * ratio;
+            
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+            
+            pdf.save(`CropWise_Analysis_${new Date().toISOString().split('T')[0]}.pdf`);
+        });
     };
     
     const getAnalysisButtonText = () => {
@@ -360,8 +391,17 @@ export default function AnalysisPage() {
             </div>
 
             <Card>
-                <CardHeader>
-                    <CardTitle>Analysis & Recommendation</CardTitle>
+                <CardHeader className="flex flex-row items-start justify-between">
+                     <div className="space-y-1.5">
+                        <CardTitle>Analysis & Recommendation</CardTitle>
+                        <CardDescription>Results from the AI analysis will appear below.</CardDescription>
+                    </div>
+                    {analysisState === 'complete' && (
+                        <Button variant="outline" size="sm" onClick={handleDownloadPdf}>
+                            <Download className="mr-2 h-4 w-4" />
+                            Download PDF
+                        </Button>
+                    )}
                 </CardHeader>
                 <CardContent className="flex flex-col items-center justify-center text-center p-6 space-y-4 min-h-[300px]">
                     {analysisState === 'idle' && !previewUrl && (
@@ -375,7 +415,7 @@ export default function AnalysisPage() {
                             {renderPreview()}
                             {analysisType !== 'hyperspectral' && (
                                 <div className="grid w-full items-center gap-1.5">
-                                    <Label htmlFor="soil-type">Soil Type</Label>
+                                    <Label htmlFor="soil-type">Soil Type (for context)</Label>
                                     <Select onValueChange={setSoilType} value={soilType}>
                                         <SelectTrigger id="soil-type">
                                             <SelectValue placeholder="Select soil type..." />
@@ -411,49 +451,53 @@ export default function AnalysisPage() {
                         </Alert>
                     )}
                     {analysisState === 'complete' && (
-                        <div className="grid md:grid-cols-2 gap-8 w-full">
-                            <div className="space-y-4">
-                                <h3 className="font-semibold text-left">Analyzed Input</h3>
-                                {renderPreview()}
-                            </div>
-                            <div className="w-full text-left space-y-6">
-                                {recommendation && (
-                                    <div className="space-y-4">
-                                        <div>
-                                            <h3 className="font-semibold">Crop Type</h3>
-                                            <p>{recommendation.cropType}</p>
-                                        </div>
-                                        <Separator />
-                                        <div>
-                                            <h3 className="font-semibold flex items-center gap-2 mb-2"><CheckCircle className="text-primary"/> Disease Detected</h3>
-                                            <p className="font-bold text-lg">{recommendation.diseaseDetected}</p>
-                                        </div>
-                                        <Separator />
-                                        <div>
-                                            <h3 className="font-semibold flex items-center gap-2 mb-2"><Bot className="text-primary"/> AI Recommended Cure</h3>
-                                            <div className="space-y-4 text-sm p-4 bg-primary/5 rounded-lg border border-primary/20">
-                                                <div>
-                                                    <h4 className="font-medium">Recommended Treatment:</h4>
-                                                    <p>{recommendation.pesticideRecommendation}</p>
-                                                </div>
-                                                <div>
-                                                    <h4 className="font-medium">Reasoning:</h4>
-                                                    <p>{recommendation.reasoning}</p>
+                         <div ref={reportRef} className="text-left w-full bg-background p-6 rounded-lg space-y-4">
+                            <h2 className="text-xl font-bold text-primary">CropWise Analysis Report</h2>
+                            <p data-pdf-timestamp style={{ display: 'none' }} className="text-xs text-muted-foreground">Generated on: {reportTimestamp}</p>
+                            <div className="grid md:grid-cols-2 gap-8 w-full">
+                                <div className="space-y-4">
+                                    <h3 className="font-semibold">Analyzed Input</h3>
+                                    {renderPreview()}
+                                </div>
+                                <div className="w-full text-left space-y-6">
+                                    {recommendation && (
+                                        <div className="space-y-4">
+                                            <div>
+                                                <h3 className="font-semibold">Crop Type</h3>
+                                                <p>{recommendation.cropType}</p>
+                                            </div>
+                                            <Separator />
+                                            <div>
+                                                <h3 className="font-semibold flex items-center gap-2 mb-2"><CheckCircle className="text-primary"/> Disease Detected</h3>
+                                                <p className="font-bold text-lg">{recommendation.diseaseDetected}</p>
+                                            </div>
+                                            <Separator />
+                                            <div>
+                                                <h3 className="font-semibold flex items-center gap-2 mb-2"><Bot className="text-primary"/> AI Recommended Cure</h3>
+                                                <div className="space-y-4 text-sm p-4 bg-primary/5 rounded-lg border border-primary/20">
+                                                    <div>
+                                                        <h4 className="font-medium">Recommended Treatment:</h4>
+                                                        <p>{recommendation.pesticideRecommendation}</p>
+                                                    </div>
+                                                    <div>
+                                                        <h4 className="font-medium">Reasoning:</h4>
+                                                        <p>{recommendation.reasoning}</p>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
-                                )}
-                                {hyperspectralAnalysis && (
-                                     <div>
-                                        <h3 className="font-semibold flex items-center gap-2 mb-2"><Bot className="text-primary"/> Hyperspectral Analysis Report</h3>
-                                        <div className="space-y-4 text-sm p-4 bg-primary/5 rounded-lg border border-primary/20 whitespace-pre-wrap">
-                                            {hyperspectralAnalysis.report}
+                                    )}
+                                    {hyperspectralAnalysis && (
+                                        <div>
+                                            <h3 className="font-semibold flex items-center gap-2 mb-2"><Bot className="text-primary"/> Hyperspectral Analysis Report</h3>
+                                            <div className="space-y-4 text-sm p-4 bg-primary/5 rounded-lg border border-primary/20 whitespace-pre-wrap">
+                                                {hyperspectralAnalysis.report}
+                                            </div>
                                         </div>
-                                    </div>
-                                )}
+                                    )}
+                                </div>
                             </div>
-                        </div>
+                         </div>
                     )}
                 </CardContent>
             </Card>
