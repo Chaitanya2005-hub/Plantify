@@ -64,37 +64,23 @@ export default function LoginPage() {
     setIsSubmitting(true);
     action
       .then(result => {
+        // The onAuthStateChanged listener handles the redirect, so we only need to save user data
         saveUserToFirestore(firestore, result.user);
         toast({ title: 'Success', description: successMessage });
       })
       .catch(error => {
-        console.error(`${errorMessagePrefix} Error:`, error);
-        toast({
-          variant: 'destructive',
-          title: 'Authentication Error',
-          description: error.message || 'An unknown error occurred.',
-        });
+        // Don't show a toast for user-cancelled popups
+        if (error.code !== 'auth/cancelled-popup-request') {
+          console.error(`${errorMessagePrefix} Error:`, error);
+          toast({
+            variant: 'destructive',
+            title: 'Authentication Error',
+            description: error.message || 'An unknown error occurred.',
+          });
+        }
       })
       .finally(() => {
         setIsSubmitting(false);
-      });
-  };
-
-  const handleSignIn = (provider: GoogleAuthProvider | OAuthProvider) => {
-    // Non-blocking sign-in. The onAuthStateChanged listener will handle the redirect.
-    signInWithPopup(auth, provider)
-      .then(result => {
-        // The user is signed in. Save their data to Firestore.
-        saveUserToFirestore(firestore, result.user);
-      })
-      .catch(error => {
-        // Handle Errors here.
-        console.error('Authentication Error:', error);
-        toast({
-          variant: 'destructive',
-          title: 'Authentication Error',
-          description: error.message || 'An unknown error occurred.',
-        });
       });
   };
 
@@ -121,17 +107,29 @@ export default function LoginPage() {
 
   const handleGoogleSignIn = () => {
     const provider = new GoogleAuthProvider();
-    handleSignIn(provider);
+    handleAuthAction(
+      signInWithPopup(auth, provider),
+      'Signed in with Google!',
+      'Google Sign-In'
+    );
   };
 
   const handleLinkedInSignIn = () => {
     const provider = new OAuthProvider('linkedin.com');
-    handleSignIn(provider);
+    handleAuthAction(
+      signInWithPopup(auth, provider),
+      'Signed in with LinkedIn!',
+      'LinkedIn Sign-In'
+    );
   };
 
   const handleGitHubSignIn = () => {
     const provider = new GithubAuthProvider();
-    handleSignIn(provider);
+    handleAuthAction(
+      signInWithPopup(auth, provider),
+      'Signed in with GitHub!',
+      'GitHub Sign-In'
+    );
   };
 
   const handleAnonymousSignIn = () => {
@@ -143,15 +141,12 @@ export default function LoginPage() {
   };
 
   useEffect(() => {
-    // This effect runs when the user state changes.
-    // If the user is successfully logged in, redirect them.
     if (!isUserLoading && user) {
       const redirectUrl = searchParams.get('redirect') || '/dashboard';
       router.push(redirectUrl);
     }
   }, [user, isUserLoading, router, searchParams]);
 
-  // While checking auth state or if user is already logged in, show a loader.
   if (isUserLoading || user) {
     return (
       <div className="flex h-screen w-screen items-center justify-center">
@@ -160,7 +155,6 @@ export default function LoginPage() {
     );
   }
 
-  // If no user, render the login page.
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="mx-auto flex w-full max-w-sm flex-col items-center justify-center space-y-6">
@@ -250,6 +244,7 @@ export default function LoginPage() {
             variant="outline"
             className="w-full"
             onClick={handleGoogleSignIn}
+            disabled={isSubmitting}
           >
             <svg
               className="mr-2 h-4 w-4"
@@ -268,6 +263,7 @@ export default function LoginPage() {
             variant="outline"
             className="w-full"
             onClick={handleGitHubSignIn}
+            disabled={isSubmitting}
           >
             <svg
               className="mr-2 h-4 w-4"
@@ -286,6 +282,7 @@ export default function LoginPage() {
             variant="outline"
             className="w-full"
             onClick={handleLinkedInSignIn}
+            disabled={isSubmitting}
           >
             <svg
               className="mr-2 h-4 w-4"
@@ -304,6 +301,7 @@ export default function LoginPage() {
             variant="outline"
             className="w-full"
             onClick={handleAnonymousSignIn}
+            disabled={isSubmitting}
           >
             Continue as Guest
           </Button>
