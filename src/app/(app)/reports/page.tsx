@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -12,7 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDes
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FileText, Loader2, Download, ImageUp } from "lucide-react";
-import { generateRiskAssessmentReport } from "@/ai/flows/generate-risk-assessment-report-flow";
+import { generateRiskAssessmentReport } from "@/ai/flows/generate-risk-assessment-report";
 import { mockFieldData } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import { useHistory } from "@/hooks/use-history";
