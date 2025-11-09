@@ -7,6 +7,14 @@ import { useTheme } from "next-themes";
 
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -35,6 +43,51 @@ function ThemeToggler() {
     </div>
   );
 }
+
+function ContactAdminDialog() {
+    const adminEmail = "karrisrichaitanya@gmail.com";
+    const subject = "Inquiry from CropWise App";
+
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${adminEmail}&su=${encodeURIComponent(subject)}`;
+    const outlookUrl = `https://outlook.live.com/owa/?path=/mail/action/compose&to=${adminEmail}&subject=${encodeURIComponent(subject)}`;
+    const mailtoUrl = `mailto:${adminEmail}?subject=${encodeURIComponent(subject)}`;
+
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <div className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
+                    <Mail className="mr-2" /> Contact Admin
+                </div>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                    <DialogTitle>Contact Admin</DialogTitle>
+                    <DialogDescription>
+                        Choose your preferred email client to send a message to the administrator.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <Button asChild>
+                        <a href={gmailUrl} target="_blank" rel="noopener noreferrer">
+                            Open in Gmail
+                        </a>
+                    </Button>
+                    <Button asChild variant="outline">
+                        <a href={outlookUrl} target="_blank" rel="noopener noreferrer">
+                            Open in Outlook
+                        </a>
+                    </Button>
+                    <Button asChild variant="secondary">
+                        <a href={mailtoUrl}>
+                            Use Default Email App
+                        </a>
+                    </Button>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 
 export default function AppHeader() {
   
@@ -97,10 +150,8 @@ export default function AppHeader() {
             <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
               <ThemeToggler />
             </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-                <a href="mailto:karrisrichaitanya@gmail.com" className="flex items-center">
-                    <Mail className="mr-2" /> Contact Admin
-                </a>
+            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                <ContactAdminDialog />
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
