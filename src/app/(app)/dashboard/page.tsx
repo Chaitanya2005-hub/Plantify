@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { summarizeDashboardInsights } from "@/ai/flows/summarize-dashboard-insights";
+import { summarizeDashboardInsights } from "@/ai/flows/summarize-dashboard-insights-flow";
 import { aiCropHealthIssues } from "@/ai/flows/ai-crop-health-issues";
 import { mockFieldData } from "@/lib/data";
 import { AlertTriangle, Bot, Loader2 } from "lucide-react";
@@ -13,21 +13,18 @@ import { history as checkupHistory } from "@/lib/data"; // In a real app, this w
 import { DashboardClient } from "@/components/dashboard-client";
 import React from 'react';
 
-function DashboardSummary({ weatherPromise }: { weatherPromise: Promise<WeatherData | null> }) {
-  const weather = React.use(weatherPromise);
+async function DashboardSummary({ weather }: { weather: WeatherData | null }) {
   if (!weather) return null;
 
   // Find the most recent disease from history
   const lastDisease = checkupHistory.find(item => item.status === 'Diseased' || item.status === 'At Risk');
 
-  const summaryPromise = summarizeDashboardInsights({
+  const summary = await summarizeDashboardInsights({
     soilHealth: `Approx. ${weather.humidity}% moisture`,
     temperature: `${weather.temperature}°C`,
     leafDiseases: lastDisease ? `${lastDisease.disease} detected recently` : 'No major diseases detected recently.',
     plantHealth: 'Overall health appears stable based on recent checkups.',
   });
-
-  const summary = React.use(summaryPromise);
 
   return (
     <Card className="bg-primary/5 border-primary/20">
@@ -44,21 +41,18 @@ function DashboardSummary({ weatherPromise }: { weatherPromise: Promise<WeatherD
   );
 }
 
-function ActiveRisksSummary({ weatherPromise }: { weatherPromise: Promise<WeatherData | null> }) {
-  const weather = React.use(weatherPromise);
+async function ActiveRisksSummary({ weather }: { weather: WeatherData | null }) {
   if (!weather) return null;
 
   const lastDisease = checkupHistory.find(item => item.status === 'Diseased' || item.status === 'At Risk');
 
-  const risksPromise = aiCropHealthIssues({
+  const summary = await aiCropHealthIssues({
     cropType: mockFieldData.cropType,
     fieldConditions: `Current temperature is ${weather.temperature}°C with ${weather.humidity}% humidity.`,
     leafAnalysisResults: lastDisease ? `Recent analysis showed ${lastDisease.disease}.` : 'No recent diseases detected.',
     historicalData: 'Historical data is not available yet.',
     location: weather.location,
   });
-
-  const summary = React.use(risksPromise);
 
   return (
     <div>
@@ -101,25 +95,25 @@ async function getWeatherData(latitude: number, longitude: number): Promise<Weat
     }
 }
 
-export default function DashboardPage({
+export default async function DashboardPage({
   searchParams,
 }: {
   searchParams: { [key: string]: string | string[] | undefined };
 }) {
   const lat = searchParams?.lat ? Number(searchParams.lat) : 18.29; // Default to Vizianagaram
   const lon = searchParams?.lon ? Number(searchParams.lon) : 83.4;
-  const weatherPromise = getWeatherData(lat, lon);
+  const weather = await getWeatherData(lat, lon);
 
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
       
-      <DashboardClient weatherPromise={weatherPromise} />
+      <DashboardClient weather={weather} />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
           <Suspense fallback={<Card className="bg-primary/5 border-primary/20 h-36 flex items-center justify-center"><Loader2 className="h-6 w-6 animate-spin" /></Card>}>
-            <DashboardSummary weatherPromise={weatherPromise} />
+            <DashboardSummary weather={weather} />
           </Suspense>
         </div>
         <div className="space-y-6">
@@ -129,7 +123,7 @@ export default function DashboardPage({
             </CardHeader>
             <CardContent className="space-y-4">
               <Suspense fallback={<div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /><span>Assessing risks...</span></div>}>
-                <ActiveRisksSummary weatherPromise={weatherPromise} />
+                <ActiveRisksSummary weather={weather} />
               </Suspense>
               <Button asChild className="w-full" variant="outline">
                 <Link href="/analysis">Analyze Leaf Sample</Link>

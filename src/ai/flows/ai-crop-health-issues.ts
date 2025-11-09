@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -10,6 +11,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { cache } from 'react';
 
 const AiCropHealthIssuesInputSchema = z.object({
   cropType: z.string().describe('The type of crop being assessed.'),
@@ -25,9 +27,9 @@ const AiCropHealthIssuesOutputSchema = z.object({
 });
 export type AiCropHealthIssuesOutput = z.infer<typeof AiCropHealthIssuesOutputSchema>;
 
-export async function aiCropHealthIssues(input: AiCropHealthIssuesInput): Promise<AiCropHealthIssuesOutput> {
+export const aiCropHealthIssues = cache(async function aiCropHealthIssues(input: AiCropHealthIssuesInput): Promise<AiCropHealthIssuesOutput> {
   return aiCropHealthIssuesFlow(input);
-}
+});
 
 const prompt = ai.definePrompt({
   name: 'aiCropHealthIssuesPrompt',

@@ -2,7 +2,6 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import React from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -41,8 +40,7 @@ function WeatherCard({ title, value, subtext, icon, action, isLoading }: {
     );
 }
 
-export function DashboardClient({ weatherPromise }: { weatherPromise: Promise<WeatherData | null> }) {
-    const weather = React.use(weatherPromise);
+export function DashboardClient({ weather }: { weather: WeatherData | null }) {
     const { toast } = useToast();
     const router = useRouter();
     const pathname = usePathname();
@@ -88,7 +86,7 @@ export function DashboardClient({ weatherPromise }: { weatherPromise: Promise<We
         );
     };
     
-    const isLoading = weather === undefined;
+    const isLoading = weather === undefined || weather === null && !searchParams.has('lat');
 
     return (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">

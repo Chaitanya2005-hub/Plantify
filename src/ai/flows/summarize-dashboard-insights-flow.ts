@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview Summarizes the soil health, temperature, leaf diseases, and plant health for the dashboard.
@@ -9,6 +10,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { cache } from 'react';
 
 const SummarizeDashboardInsightsInputSchema = z.object({
   soilHealth: z.string().describe('The health of the soil.'),
@@ -23,9 +25,10 @@ const SummarizeDashboardInsightsOutputSchema = z.object({
 });
 export type SummarizeDashboardInsightsOutput = z.infer<typeof SummarizeDashboardInsightsOutputSchema>;
 
-export async function summarizeDashboardInsights(input: SummarizeDashboardInsightsInput): Promise<SummarizeDashboardInsightsOutput> {
+export const summarizeDashboardInsights = cache(async function summarizeDashboardInsights(input: SummarizeDashboardInsightsInput): Promise<SummarizeDashboardInsightsOutput> {
   return summarizeDashboardInsightsFlow(input);
-}
+});
+
 
 const prompt = ai.definePrompt({
   name: 'summarizeDashboardInsightsPrompt',
