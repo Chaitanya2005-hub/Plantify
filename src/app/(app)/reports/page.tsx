@@ -1,28 +1,21 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { FileText, Loader2, Download, ImageUp } from "lucide-react";
+import { FileText, Loader2, Download, ImageUp, LocateFixed } from "lucide-react";
 import { generateRiskAssessmentReport } from "@/ai/flows/generate-risk-assessment-report";
-import { mockFieldData } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
-import { useHistory } from "@/hooks/use-history";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 
 const formSchema = z.object({
-  cropType: z.string().min(2, { message: "Crop type is required." }),
-  fieldConditions: z.string().min(10, { message: "Please describe field conditions." }),
-  leafAnalysisResults: z.string().min(10, { message: "Please provide analysis results." }),
-  historicalData: z.string().min(10, { message: "Please provide historical data." }),
   location: z.string().min(2, { message: "Location is required." }),
 });
 
@@ -32,35 +25,63 @@ export default function ReportsPage() {
     const [isLoading, setIsLoading] = useState(false);
     const [reportImage, setReportImage] = useState<string | null>(null);
     const [reportTimestamp, setReportTimestamp] = useState<string>('');
-    const { history, isHistoryLoading } = useHistory();
     const reportRef = useRef<HTMLDivElement>(null);
     const imageInputRef = useRef<HTMLInputElement>(null);
+    const [isLocating, setIsLocating] = useState(false);
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
         defaultValues: {
-            cropType: mockFieldData.cropType,
-            fieldConditions: mockFieldData.fieldConditions,
-            leafAnalysisResults: "Loading recent scan history...",
-            historicalData: mockFieldData.historicalData,
-            location: mockFieldData.location,
+            location: "",
         },
     });
-
-    useEffect(() => {
-        if (!isHistoryLoading) {
-            if (history.length > 0) {
-                const recentScans = history
-                    .slice(0, 3)
-                    .map(item => `- ${item.date}: ${item.name} detected '${item.disease}' (Status: ${item.status}).`)
-                    .join("\n");
-                form.setValue("leafAnalysisResults", `Recent Scan History:\n${recentScans}`);
-            } else {
-                form.setValue("leafAnalysisResults", "No recent scan history found.");
-            }
+    
+    const handleReverseGeocode = async (latitude: number, longitude: number) => {
+        try {
+            const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+            const data = await response.json();
+            const locationName = data.address.city || data.address.town || data.address.village || data.display_name || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+            form.setValue("location", locationName);
+        } catch (error) {
+            console.error("Reverse geocoding failed:", error);
+            form.setValue("location", `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+        } finally {
+             setIsLocating(false);
         }
-    }, [history, isHistoryLoading, form]);
+    };
 
+
+    const handleUseCurrentLocation = () => {
+        setIsLocating(true);
+        form.setValue("location", "Fetching location...");
+        toast({ title: "Fetching your location..." });
+
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const { latitude, longitude } = position.coords;
+                    handleReverseGeocode(latitude, longitude);
+                },
+                () => {
+                    toast({
+                        variant: "destructive",
+                        title: "Location Error",
+                        description: "Could not retrieve your location. Please enable location services in your browser.",
+                    });
+                    form.setValue("location", "");
+                    setIsLocating(false);
+                }
+            );
+        } else {
+            toast({
+                variant: "destructive",
+                title: "Location Error",
+                description: "Geolocation is not supported by your browser.",
+            });
+            form.setValue("location", "");
+            setIsLocating(false);
+        }
+    };
 
     async function onSubmit(values: z.infer<typeof formSchema>) {
         if (!reportImage) {
@@ -75,7 +96,10 @@ export default function ReportsPage() {
         setIsLoading(true);
         setReport(null);
         try {
-            const result = await generateRiskAssessmentReport(values);
+            const result = await generateRiskAssessmentReport({
+                imageData: reportImage,
+                location: values.location,
+            });
             setReport(result.report);
             setReportTimestamp(new Date().toLocaleString());
         } catch (error) {
@@ -105,12 +129,11 @@ export default function ReportsPage() {
         const input = reportRef.current;
         if (!input) return;
 
-        // Temporarily make hidden elements visible for capture
         const timestampEl = input.querySelector('[data-pdf-timestamp]') as HTMLElement | null;
         if (timestampEl) timestampEl.style.display = 'block';
 
         html2canvas(input, { scale: 2, useCORS: true }).then(canvas => {
-            if (timestampEl) timestampEl.style.display = 'none'; // Hide it again
+            if (timestampEl) timestampEl.style.display = 'none'; 
 
             const imgData = canvas.toDataURL('image/png');
             const pdf = new jsPDF('p', 'px', 'a4');
@@ -133,7 +156,7 @@ export default function ReportsPage() {
                 <Card>
                     <CardHeader>
                         <CardTitle>Generate Report</CardTitle>
-                        <CardDescription>Upload an image and fill in the details to generate an AI-powered risk assessment.</CardDescription>
+                        <CardDescription>Upload an image and provide the location to generate an AI-powered risk assessment.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Form {...form}>
@@ -158,28 +181,15 @@ export default function ReportsPage() {
                                     </div>
                                 </div>
 
-                                <FormField control={form.control} name="cropType" render={({ field }) => (
-                                    <FormItem><FormLabel>Crop Type</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
                                 <FormField control={form.control} name="location" render={({ field }) => (
                                     <FormItem><FormLabel>Location</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
-                                <FormField control={form.control} name="fieldConditions" render={({ field }) => (
-                                    <FormItem><FormLabel>Field Conditions</FormLabel><FormControl><Textarea {...field} rows={4} /></FormControl><FormDescription>Soil health, temperature, water levels.</FormDescription><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={form.control} name="leafAnalysisResults" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Leaf Analysis Results</FormLabel>
-                                        <FormControl>
-                                            <Textarea {...field} rows={5} disabled={isHistoryLoading} />
-                                        </FormControl>
-                                        <FormDescription>Recent scan data is automatically loaded here.</FormDescription>
-                                        <FormMessage />
-                                    </FormItem>
-                                )} />
-                                <FormField control={form.control} name="historicalData" render={({ field }) => (
-                                    <FormItem><FormLabel>Historical Data</FormLabel><FormControl><Textarea {...field} rows={3} /></FormControl><FormDescription>Past crop health and soil conditions.</FormDescription><FormMessage /></FormItem>
-                                )} />
+
+                                 <Button type="button" variant="outline" className="w-full" onClick={handleUseCurrentLocation} disabled={isLocating}>
+                                    {isLocating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LocateFixed className="mr-2 h-4 w-4" />}
+                                    {isLocating ? 'Fetching Location...' : 'Use Current Location'}
+                                </Button>
+
                                 <Button type="submit" className="w-full" disabled={isLoading}>
                                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                     Generate Report
