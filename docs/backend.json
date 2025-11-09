@@ -57,10 +57,11 @@
   },
   "auth": {
     "providers": [
-      "password",
-      "anonymous",
       "google.com",
-      "linkedin.com"
+      "linkedin.com",
+      "github.com",
+      "password",
+      "anonymous"
     ]
   },
   "firestore": {
