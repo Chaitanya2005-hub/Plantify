@@ -4,7 +4,6 @@ import {
   GoogleAuthProvider,
   OAuthProvider,
   signInWithPopup,
-  User,
 } from 'firebase/auth';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth, useUser } from '@/firebase';
@@ -12,8 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/icons';
 import { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useFirestore } from '@/firebase/provider';
+import { saveUserToFirestore } from '@/firebase/user-actions';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -22,38 +21,19 @@ export default function LoginPage() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
 
-  const handleSignIn = async (provider: GoogleAuthProvider | OAuthProvider) => {
-    try {
-      const result = await signInWithPopup(auth, provider);
-      const user = result.user;
-      await saveUserToFirestore(user);
-      const redirectUrl = searchParams.get('redirect') || '/dashboard';
-      router.push(redirectUrl);
-    } catch (error) {
-      console.error('Authentication Error:', error);
-      // You can add a toast notification here to inform the user.
-    }
+  const handleSignIn = (provider: GoogleAuthProvider | OAuthProvider) => {
+    // Non-blocking sign-in. The onAuthStateChanged listener will handle the redirect.
+    signInWithPopup(auth, provider)
+      .then(result => {
+        // The user is signed in. Save their data to Firestore.
+        saveUserToFirestore(firestore, result.user);
+      })
+      .catch(error => {
+        // Handle Errors here.
+        console.error('Authentication Error:', error);
+        // You can add a toast notification here to inform the user.
+      });
   };
-  
-  const saveUserToFirestore = async (user: User) => {
-    if (!firestore) return;
-    const userRef = doc(firestore, 'users', user.uid);
-    const [firstName, ...lastNameParts] = user.displayName?.split(' ') || ['', ''];
-    const lastName = lastNameParts.join(' ');
-    
-    await setDoc(userRef, {
-        id: user.uid,
-        email: user.email,
-        firstName: firstName,
-        lastName: lastName,
-        lastLogin: serverTimestamp(),
-        // Only set createdAt on initial creation
-        ...(user.metadata.creationTime === user.metadata.lastSignInTime && {
-            createdAt: serverTimestamp(),
-        }),
-    }, { merge: true });
-  };
-
 
   const handleGoogleSignIn = () => {
     const provider = new GoogleAuthProvider();
@@ -66,12 +46,15 @@ export default function LoginPage() {
   };
 
   useEffect(() => {
+    // This effect runs when the user state changes.
+    // If the user is successfully logged in, redirect them.
     if (!isUserLoading && user) {
       const redirectUrl = searchParams.get('redirect') || '/dashboard';
       router.push(redirectUrl);
     }
   }, [user, isUserLoading, router, searchParams]);
 
+  // While checking auth state or if user is already logged in, show a loader.
   if (isUserLoading || user) {
     return (
       <div className="flex h-screen w-screen items-center justify-center">
@@ -80,6 +63,7 @@ export default function LoginPage() {
     );
   }
 
+  // If no user, render the login page.
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="mx-auto flex w-full max-w-sm flex-col items-center justify-center space-y-6">
