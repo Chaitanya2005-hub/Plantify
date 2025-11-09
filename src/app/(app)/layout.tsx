@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Home, ScanLine, FileText, History, Bot, Layers, User, Briefcase, TrendingUp } from "lucide-react";
 import { Toaster } from "@/components/ui/toaster";
-import { useUser } from "@/firebase/provider";
+import { useUser } from "@/firebase";
 import React, { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 
@@ -42,7 +42,7 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isUserLoading && !user) {
-      router.push(`/login?redirect=${pathname}`);
+      router.replace(`/login?redirect=${pathname}`);
     }
   }, [isUserLoading, user, router, pathname]);
 

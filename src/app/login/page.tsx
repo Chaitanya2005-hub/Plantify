@@ -8,6 +8,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInAnonymously,
+  setPersistence,
+  browserSessionPersistence,
 } from 'firebase/auth';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth, useUser } from '@/firebase';
@@ -62,7 +64,11 @@ export default function LoginPage() {
     errorMessagePrefix: string
   ) => {
     setIsSubmitting(true);
-    action
+    // Set persistence for the session
+    setPersistence(auth, browserSessionPersistence)
+      .then(() => {
+        return action;
+      })
       .then(result => {
         // The onAuthStateChanged listener handles the redirect, so we only need to save user data
         saveUserToFirestore(firestore, result.user);
@@ -70,7 +76,7 @@ export default function LoginPage() {
       })
       .catch(error => {
         // Don't show a toast for user-cancelled popups
-        if (error.code !== 'auth/cancelled-popup-request') {
+        if (error.code !== 'auth/cancelled-popup-request' && error.code !== 'auth/popup-closed-by-user') {
           console.error(`${errorMessagePrefix} Error:`, error);
           toast({
             variant: 'destructive',
@@ -94,8 +100,7 @@ export default function LoginPage() {
 
   const handleCreateAccount = () => {
     const { email, password } = form.getValues();
-    if (!email || !password) {
-      form.trigger();
+    if (!form.trigger()) {
       return;
     }
     handleAuthAction(
@@ -143,11 +148,11 @@ export default function LoginPage() {
   useEffect(() => {
     if (!isUserLoading && user) {
       const redirectUrl = searchParams.get('redirect') || '/dashboard';
-      router.push(redirectUrl);
+      router.replace(redirectUrl);
     }
   }, [user, isUserLoading, router, searchParams]);
 
-  if (isUserLoading || user) {
+  if (isUserLoading || (!isUserLoading && user)) {
     return (
       <div className="flex h-screen w-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
