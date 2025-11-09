@@ -3,6 +3,7 @@ import { PT_Sans } from "next/font/google";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
+import { FirebaseClientProvider } from "@/firebase";
 
 const ptSans = PT_Sans({
   subsets: ["latin"],
@@ -36,7 +37,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          {children}
+          <FirebaseClientProvider>{children}</FirebaseClientProvider>
         </ThemeProvider>
       </body>
     </html>

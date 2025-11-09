@@ -2,9 +2,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Home, ScanLine, FileText, History, Bot, Layers, User, Briefcase, TrendingUp } from "lucide-react";
 import { Toaster } from "@/components/ui/toaster";
+import { useUser } from "@/firebase/provider";
+import React, { useEffect } from "react";
+import { Loader2 } from "lucide-react";
 
 import {
   SidebarProvider,
@@ -32,8 +35,24 @@ const navItems = [
   { href: "/account", label: "My Account", icon: User },
 ];
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+function ProtectedLayout({ children }: { children: React.ReactNode }) {
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
   const pathname = usePathname();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push(`/login?redirect=${pathname}`);
+    }
+  }, [isUserLoading, user, router, pathname]);
+
+  if (isUserLoading || !user) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <SidebarProvider>
@@ -80,4 +99,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </SidebarInset>
     </SidebarProvider>
   );
+}
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return <ProtectedLayout>{children}</ProtectedLayout>;
 }
