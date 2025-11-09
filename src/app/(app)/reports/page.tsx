@@ -1,6 +1,8 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,8 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { FileText, Loader2, Download } from "lucide-react";
-import { generateRiskAssessmentReport } from "@/ai/flows/generate-risk-assessment-report";
+import { FileText, Loader2, Download, ImageUp } from "lucide-react";
+import { generateRiskAssessmentReport } from "@/ai/flows/generate-risk-assessment-report-flow";
 import { mockFieldData } from "@/lib/data";
 import { useToast } from "@/hooks/use-toast";
 import { useHistory } from "@/hooks/use-history";
@@ -29,8 +31,11 @@ export default function ReportsPage() {
     const { toast } = useToast();
     const [report, setReport] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
+    const [reportImage, setReportImage] = useState<string | null>(null);
+    const [reportTimestamp, setReportTimestamp] = useState<string>('');
     const { history, isHistoryLoading } = useHistory();
     const reportRef = useRef<HTMLDivElement>(null);
+    const imageInputRef = useRef<HTMLInputElement>(null);
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
@@ -59,11 +64,21 @@ export default function ReportsPage() {
 
 
     async function onSubmit(values: z.infer<typeof formSchema>) {
+        if (!reportImage) {
+            toast({
+                variant: 'destructive',
+                title: 'Image Required',
+                description: 'Please upload an image for the report.',
+            });
+            return;
+        }
+
         setIsLoading(true);
         setReport(null);
         try {
             const result = await generateRiskAssessmentReport(values);
             setReport(result.report);
+            setReportTimestamp(new Date().toLocaleString());
         } catch (error) {
             console.error("Failed to generate report:", error);
             toast({
@@ -75,26 +90,40 @@ export default function ReportsPage() {
             setIsLoading(false);
         }
     }
+    
+    const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                setReportImage(e.target?.result as string);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
 
     const handleDownloadPdf = () => {
         const input = reportRef.current;
         if (!input) return;
 
-        html2canvas(input, { scale: 2 }).then(canvas => {
+        // Temporarily make hidden elements visible for capture
+        const timestampEl = input.querySelector('[data-pdf-timestamp]') as HTMLElement | null;
+        if (timestampEl) timestampEl.style.display = 'block';
+
+        html2canvas(input, { scale: 2, useCORS: true }).then(canvas => {
+            if (timestampEl) timestampEl.style.display = 'none'; // Hide it again
+
             const imgData = canvas.toDataURL('image/png');
             const pdf = new jsPDF('p', 'px', 'a4');
             const pdfWidth = pdf.internal.pageSize.getWidth();
-            const pdfHeight = pdf.internal.pageSize.getHeight();
             const canvasWidth = canvas.width;
             const canvasHeight = canvas.height;
-            const ratio = canvasWidth / canvasHeight;
-            const width = pdfWidth;
-            let height = width / ratio;
-
-            let position = 0;
-            pdf.addImage(imgData, 'PNG', 0, position, width, height);
+            const ratio = canvasHeight / canvasWidth;
+            const pdfHeight = pdfWidth * ratio;
             
-            pdf.save(`CropWise_Risk_Report_${new Date().toISOString()}.pdf`);
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+            
+            pdf.save(`CropWise_Risk_Report_${new Date().toISOString().split('T')[0]}.pdf`);
         });
     };
 
@@ -105,11 +134,31 @@ export default function ReportsPage() {
                 <Card>
                     <CardHeader>
                         <CardTitle>Generate Report</CardTitle>
-                        <CardDescription>Fill in the details below to generate an AI-powered risk assessment. Recent scans are automatically included.</CardDescription>
+                        <CardDescription>Upload an image and fill in the details to generate an AI-powered risk assessment.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Form {...form}>
                             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                                
+                                <div>
+                                    <FormLabel>Reference Image</FormLabel>
+                                    <div className="mt-2">
+                                        <label htmlFor="image-upload" className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-muted hover:bg-muted/80">
+                                            {reportImage ? (
+                                                <Image src={reportImage} alt="Uploaded preview" width={128} height={128} className="h-full w-auto object-contain rounded-lg py-1" />
+                                            ) : (
+                                                <div className="flex flex-col items-center justify-center text-center p-4">
+                                                    <ImageUp className="w-8 h-8 mb-2 text-muted-foreground" />
+                                                    <p className="text-sm text-muted-foreground">
+                                                        <span className="font-semibold">Click to upload image</span>
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </label>
+                                        <input id="image-upload" ref={imageInputRef} type="file" className="hidden" accept="image/png, image/jpeg" onChange={handleImageChange} />
+                                    </div>
+                                </div>
+
                                 <FormField control={form.control} name="cropType" render={({ field }) => (
                                     <FormItem><FormLabel>Crop Type</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
@@ -141,7 +190,7 @@ export default function ReportsPage() {
                     </CardContent>
                 </Card>
                 <Card className="flex flex-col">
-                    <CardHeader className="flex flex-row items-center justify-between">
+                    <CardHeader className="flex flex-row items-start justify-between">
                         <div className="space-y-1.5">
                             <CardTitle>Generated Report</CardTitle>
                              {report && <CardDescription>Review the AI-generated report below.</CardDescription>}
@@ -153,15 +202,26 @@ export default function ReportsPage() {
                             </Button>
                         )}
                     </CardHeader>
-                    <CardContent className="flex-1 flex items-center justify-center text-center p-6">
+                    <CardContent className="flex-1 flex flex-col items-center justify-center text-center p-6">
                         {isLoading ? (
                             <div className="space-y-2">
                                 <Loader2 className="h-12 w-12 text-primary animate-spin mx-auto" />
                                 <p className="text-muted-foreground">AI is generating your report...</p>
                             </div>
                         ) : report ? (
-                            <div ref={reportRef} className="text-left w-full h-full overflow-y-auto bg-primary/5 p-4 rounded-lg border border-primary/20">
-                                <p className="whitespace-pre-wrap text-sm">{report}</p>
+                             <div className="h-full w-full overflow-y-auto">
+                                <div ref={reportRef} className="text-left w-full bg-primary/5 p-6 rounded-lg border border-primary/20 space-y-4">
+                                    <h2 className="text-xl font-bold text-primary">CropWise Risk Assessment Report</h2>
+                                    <p data-pdf-timestamp style={{ display: 'none' }} className="text-xs text-muted-foreground">Generated on: {reportTimestamp}</p>
+                                    
+                                    {reportImage && (
+                                        <div className="my-4">
+                                            <h3 className="font-semibold mb-2">Reference Image</h3>
+                                            <Image src={reportImage} alt="Report reference" width={200} height={200} className="rounded-md border" />
+                                        </div>
+                                    )}
+                                    <p className="whitespace-pre-wrap text-sm">{report}</p>
+                                </div>
                             </div>
                         ) : (
                             <div className="space-y-2">
