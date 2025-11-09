@@ -9,7 +9,7 @@ import {
   signInWithEmailAndPassword,
   signInAnonymously,
   setPersistence,
-  browserSessionPersistence,
+  browserLocalPersistence, // Changed from browserSessionPersistence
 } from 'firebase/auth';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth, useUser } from '@/firebase';
@@ -64,18 +64,17 @@ export default function LoginPage() {
     errorMessagePrefix: string
   ) => {
     setIsSubmitting(true);
-    // Set persistence for the session
-    setPersistence(auth, browserSessionPersistence)
+    // Set persistence to be local to survive browser sessions.
+    setPersistence(auth, browserLocalPersistence)
       .then(() => {
         return action;
       })
       .then(result => {
-        // The onAuthStateChanged listener handles the redirect, so we only need to save user data
         saveUserToFirestore(firestore, result.user);
         toast({ title: 'Success', description: successMessage });
+        // Redirect is now handled by the useEffect watching the user state
       })
       .catch(error => {
-        // Don't show a toast for user-cancelled popups
         if (error.code !== 'auth/cancelled-popup-request' && error.code !== 'auth/popup-closed-by-user') {
           console.error(`${errorMessagePrefix} Error:`, error);
           toast({
@@ -100,14 +99,16 @@ export default function LoginPage() {
 
   const handleCreateAccount = () => {
     const { email, password } = form.getValues();
-    if (!form.trigger()) {
-      return;
-    }
-    handleAuthAction(
-      createUserWithEmailAndPassword(auth, email, password),
-      'Account created successfully!',
-      'Account Creation'
-    );
+    // Ensure validation is triggered before submitting
+    form.trigger().then(isValid => {
+      if (isValid) {
+        handleAuthAction(
+          createUserWithEmailAndPassword(auth, email, password),
+          'Account created successfully!',
+          'Account Creation'
+        );
+      }
+    });
   };
 
   const handleGoogleSignIn = () => {
@@ -297,7 +298,7 @@ export default function LoginPage() {
             >
               <path
                 fill="currentColor"
-                d="M100.3 448H7.4V148.9h92.9V448zM53.8 108.1C24.1 108.1 0 83.5 0 53.8 0 24.1 24.1 0 53.8 0s53.8 24.1 53.8 53.8c0 29.7-24.1 54.3-53.8 54.3zM448 448h-92.7V302.4c0-34.7-.7-79.2-48.3-79.2-48.3 0-55.7 37.7-55.7 76.7V448h-92.8V148.9h89.1v40.8h1.3c12.4-23.5 42.7-48.3 87.9-48.3 94 0 111.3 61.9 111.3 142.3V448z"
+                d="M100.3 448H7.4V148.9h92.9V448zM53.8 108.1C24.1 108.1 0 83.5 0 53.8 0 24.1 24.1 0 53.8 0s53.8 24.1 53.8 54.3c0 29.7-24.1 54.3-53.8 54.3zM448 448h-92.7V302.4c0-34.7-.7-79.2-48.3-79.2-48.3 0-55.7 37.7-55.7 76.7V448h-92.8V148.9h89.1v40.8h1.3c12.4-23.5 42.7-48.3 87.9-48.3 94 0 111.3 61.9 111.3 142.3V448z"
               ></path>
             </svg>
             Sign in with LinkedIn

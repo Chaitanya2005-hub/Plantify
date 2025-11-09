@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Home, ScanLine, FileText, History, Bot, Layers, User, Briefcase, TrendingUp } from "lucide-react";
 import { Toaster } from "@/components/ui/toaster";
 import { useUser } from "@/firebase";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 
 import {
@@ -102,5 +102,19 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
 }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  return <ProtectedLayout>{children}</ProtectedLayout>;
+    const [isMounted, setIsMounted] = useState(false);
+
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
+
+    if (!isMounted) {
+        return (
+             <div className="flex h-screen w-screen items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+        );
+    }
+
+    return <ProtectedLayout>{children}</ProtectedLayout>;
 }
