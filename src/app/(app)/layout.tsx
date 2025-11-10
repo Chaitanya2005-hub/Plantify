@@ -41,7 +41,9 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!isUserLoading && !user) {
+    if (isUserLoading) return; // Wait until user state is resolved
+
+    if (!user) {
       router.replace(`/login?redirect=${pathname}`);
     }
   }, [isUserLoading, user, router, pathname]);

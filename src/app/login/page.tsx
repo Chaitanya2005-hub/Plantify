@@ -9,7 +9,7 @@ import {
   signInWithEmailAndPassword,
   signInAnonymously,
   setPersistence,
-  browserLocalPersistence, // Changed from browserSessionPersistence
+  browserLocalPersistence,
 } from 'firebase/auth';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth, useUser } from '@/firebase';
@@ -64,7 +64,6 @@ export default function LoginPage() {
     errorMessagePrefix: string
   ) => {
     setIsSubmitting(true);
-    // Set persistence to be local to survive browser sessions.
     setPersistence(auth, browserLocalPersistence)
       .then(() => {
         return action;
@@ -72,7 +71,8 @@ export default function LoginPage() {
       .then(result => {
         saveUserToFirestore(firestore, result.user);
         toast({ title: 'Success', description: successMessage });
-        // Redirect is now handled by the useEffect watching the user state
+        const redirectUrl = searchParams.get('redirect') || '/dashboard';
+        router.replace(redirectUrl);
       })
       .catch(error => {
         if (error.code !== 'auth/cancelled-popup-request' && error.code !== 'auth/popup-closed-by-user') {
@@ -99,7 +99,6 @@ export default function LoginPage() {
 
   const handleCreateAccount = () => {
     const { email, password } = form.getValues();
-    // Ensure validation is triggered before submitting
     form.trigger().then(isValid => {
       if (isValid) {
         handleAuthAction(
@@ -147,6 +146,7 @@ export default function LoginPage() {
   };
 
   useEffect(() => {
+    // If the user is already authenticated, redirect them away from the login page.
     if (!isUserLoading && user) {
       const redirectUrl = searchParams.get('redirect') || '/dashboard';
       router.replace(redirectUrl);
