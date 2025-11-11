@@ -19,26 +19,42 @@ async function DashboardSummary({ weather }: { weather: WeatherData | null }) {
   // Find the most recent disease from history
   const lastDisease = checkupHistory.find(item => item.status === 'Diseased' || item.status === 'At Risk');
 
-  const summary = await summarizeDashboardInsights({
-    soilHealth: `Approx. ${weather.humidity}% moisture`,
-    temperature: `${weather.temperature}°C`,
-    leafDiseases: lastDisease ? `${lastDisease.disease} detected recently` : 'No major diseases detected recently.',
-    plantHealth: 'Overall health appears stable based on recent checkups.',
-  });
-
-  return (
-    <Card className="bg-primary/5 border-primary/20">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Bot className="text-primary" />
-          AI-Powered Insights
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p className="text-sm text-foreground/80">{summary.summary}</p>
-      </CardContent>
-    </Card>
-  );
+  try {
+    const summary = await summarizeDashboardInsights({
+        soilHealth: `Approx. ${weather.humidity}% moisture`,
+        temperature: `${weather.temperature}°C`,
+        leafDiseases: lastDisease ? `${lastDisease.disease} detected recently` : 'No major diseases detected recently.',
+        plantHealth: 'Overall health appears stable based on recent checkups.',
+    });
+     return (
+        <Card className="bg-primary/5 border-primary/20">
+        <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+            <Bot className="text-primary" />
+            AI-Powered Insights
+            </CardTitle>
+        </CardHeader>
+        <CardContent>
+            <p className="text-sm text-foreground/80">{summary.summary}</p>
+        </CardContent>
+        </Card>
+      );
+    } catch (e) {
+        console.error("Failed to get dashboard summary:", e);
+        return (
+             <Card className="bg-primary/5 border-primary/20">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                    <Bot className="text-primary" />
+                    AI-Powered Insights
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-sm text-foreground/80">AI insights are temporarily unavailable. Please try again later.</p>
+                </CardContent>
+            </Card>
+        )
+    }
 }
 
 async function ActiveRisksSummary({ weather }: { weather: WeatherData | null }) {
@@ -46,19 +62,27 @@ async function ActiveRisksSummary({ weather }: { weather: WeatherData | null }) 
 
   const lastDisease = checkupHistory.find(item => item.status === 'Diseased' || item.status === 'At Risk');
 
-  const summary = await aiCropHealthIssues({
-    cropType: mockFieldData.cropType,
-    fieldConditions: `Current temperature is ${weather.temperature}°C with ${weather.humidity}% humidity.`,
-    leafAnalysisResults: lastDisease ? `Recent analysis showed ${lastDisease.disease}.` : 'No recent diseases detected.',
-    historicalData: 'Historical data is not available yet.',
-    location: weather.location,
-  });
-
-  return (
-    <div>
-      <p className="text-sm text-muted-foreground">{summary.summary}</p>
-    </div>
-  );
+  try {
+    const summary = await aiCropHealthIssues({
+        cropType: mockFieldData.cropType,
+        fieldConditions: `Current temperature is ${weather.temperature}°C with ${weather.humidity}% humidity.`,
+        leafAnalysisResults: lastDisease ? `Recent analysis showed ${lastDisease.disease}.` : 'No recent diseases detected.',
+        historicalData: 'Historical data is not available yet.',
+        location: weather.location,
+    });
+    return (
+        <div>
+          <p className="text-sm text-muted-foreground">{summary.summary}</p>
+        </div>
+      );
+  } catch(e) {
+    console.error("Failed to get active risks summary:", e);
+    return (
+        <div>
+            <p className="text-sm text-muted-foreground">Could not load active risk assessment. Please try again later.</p>
+        </div>
+    )
+  }
 }
 
 async function getWeatherData(latitude: number, longitude: number): Promise<WeatherData | null> {
