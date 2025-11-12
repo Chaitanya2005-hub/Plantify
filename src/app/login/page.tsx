@@ -169,7 +169,7 @@ export default function LoginPage() {
             <Logo className="h-8 w-8" />
           </div>
           <h1 className="text-3xl font-headline font-bold text-foreground">
-            CropWise
+            Field Master
           </h1>
         </div>
         <div className="text-center">

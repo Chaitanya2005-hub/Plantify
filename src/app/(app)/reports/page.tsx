@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { FileText, Loader2, Download, ImageUp, LocateFixed } from "lucide-react";
-import { generateRiskAssessmentReport } from "@/ai/flows/generate-risk-assessment-report";
+import { generateRiskAssessmentReport } from "@/ai/flows/generate-risk-assessment-report-flow";
 import { useToast } from "@/hooks/use-toast";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
@@ -145,7 +145,7 @@ export default function ReportsPage() {
             
             pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
             
-            pdf.save(`CropWise_Risk_Report_${new Date().toISOString().split('T')[0]}.pdf`);
+            pdf.save(`FieldMaster_Risk_Report_${new Date().toISOString().split('T')[0]}.pdf`);
         });
     };
 
@@ -220,7 +220,7 @@ export default function ReportsPage() {
                         ) : report ? (
                              <div className="h-full w-full overflow-y-auto">
                                 <div ref={reportRef} className="text-left w-full bg-primary/5 p-6 rounded-lg border border-primary/20 space-y-4">
-                                    <h2 className="text-xl font-bold text-primary">CropWise Risk Assessment Report</h2>
+                                    <h2 className="text-xl font-bold text-primary">Field Master Risk Assessment Report</h2>
                                     <p data-pdf-timestamp style={{ display: 'none' }} className="text-xs text-muted-foreground">Generated on: {reportTimestamp}</p>
                                     
                                     {reportImage && (

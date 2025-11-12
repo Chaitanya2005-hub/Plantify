@@ -9,8 +9,8 @@ import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { AlertCircle, Bot, CheckCircle, FileUp, Loader2, Camera, Video, Image as ImageIcon, Download } from "lucide-react";
-import { provideCustomizedPesticideRecommendation } from "@/ai/flows/provide-customized-pesticide-recommendation";
-import { analyzeHyperspectralImage } from "@/ai/flows/analyze-hyperspectral-image";
+import { provideCustomizedPesticideRecommendation } from "@/ai/flows/provide-customized-pesticide-recommendation-flow";
+import { analyzeHyperspectralImage } from "@/ai/flows/analyze-hyperspectral-image-flow";
 import { useToast } from "@/hooks/use-toast";
 import { useHistory } from "@/hooks/use-history";
 import type { Checkup } from "@/types";
@@ -244,7 +244,7 @@ export default function AnalysisPage() {
             
             pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
             
-            pdf.save(`CropWise_Analysis_${new Date().toISOString().split('T')[0]}.pdf`);
+            pdf.save(`FieldMaster_Analysis_${new Date().toISOString().split('T')[0]}.pdf`);
         });
     };
     
@@ -452,7 +452,7 @@ export default function AnalysisPage() {
                     )}
                     {analysisState === 'complete' && (
                          <div ref={reportRef} className="text-left w-full bg-background p-6 rounded-lg space-y-4">
-                            <h2 className="text-xl font-bold text-primary">CropWise Analysis Report</h2>
+                            <h2 className="text-xl font-bold text-primary">Field Master Analysis Report</h2>
                             <p data-pdf-timestamp style={{ display: 'none' }} className="text-xs text-muted-foreground">Generated on: {reportTimestamp}</p>
                             <div className="grid md:grid-cols-2 gap-8 w-full">
                                 <div className="space-y-4">

@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Checkup } from '@/types';
 
-const HISTORY_STORAGE_KEY = 'cropwise-checkup-history';
+const HISTORY_STORAGE_KEY = 'fieldmaster-checkup-history';
 
 export function useHistory() {
   const [history, setHistory] = useState<Checkup[]>([]);

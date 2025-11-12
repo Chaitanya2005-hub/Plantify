@@ -17,7 +17,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "CropWise",
+  title: "Field Master",
   description: "AI-Powered Crop and Soil Health Monitoring",
   manifest: "/manifest.json",
 };

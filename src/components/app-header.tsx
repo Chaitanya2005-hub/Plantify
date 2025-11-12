@@ -46,7 +46,7 @@ function ThemeToggler() {
 
 function ContactAdminDialog() {
     const adminEmail = "karrisrichaitanya@gmail.com";
-    const subject = "Inquiry from CropWise App";
+    const subject = "Inquiry from Field Master App";
 
     const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${adminEmail}&su=${encodeURIComponent(subject)}`;
     const outlookUrl = `https://outlook.live.com/owa/?path=/mail/action/compose&to=${adminEmail}&subject=${encodeURIComponent(subject)}`;

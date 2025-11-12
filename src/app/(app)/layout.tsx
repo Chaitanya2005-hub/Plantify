@@ -65,7 +65,7 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
               <Logo className="h-6 w-6" />
             </div>
             <h1 className="text-xl font-headline font-bold text-sidebar-foreground">
-              CropWise
+              Field Master
             </h1>
           </div>
         </SidebarHeader>
